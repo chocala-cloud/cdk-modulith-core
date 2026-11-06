@@ -5,6 +5,8 @@ from aws_cdk import App, Environment
 from infra.config.environments import environments
 from infra.stacks.identity_data_stack import IdentityDataStack
 from infra.stacks.identity_stack import IdentityStack
+from infra.stacks.person_data_stack import PersonDataStack
+from infra.stacks.person_stack import PersonStack
 
 DIST = Path(__file__).resolve().parent / "dist"
 
@@ -30,6 +32,24 @@ def build_app(dist: Path = DIST) -> App:
             identities_table=identity_data_stack.identities_table,
             termination_protection=config.termination_protection,
             description=f"Modulith Core Identity Stack ({config.env})",
+        )
+        person_data_stack = PersonDataStack(
+            app,
+            f"ModulithCorePersonData-{config.env_slug}",
+            environment_config=config,
+            env=env,
+            termination_protection=config.termination_protection,
+            description=f"Modulith Core Person Data Stack ({config.env})",
+        )
+        PersonStack(
+            app,
+            f"ModulithCorePerson-{config.env_slug}",
+            environment_config=config,
+            env=env,
+            code_path=dist / "person" / "package",
+            persons_table=person_data_stack.persons_table,
+            termination_protection=config.termination_protection,
+            description=f"Modulith Core Person Stack ({config.env})",
         )
 
     return app

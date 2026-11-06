@@ -17,7 +17,7 @@ pytestmark = pytest.mark.packaging
 _ROOT = Path(__file__).resolve().parents[2]
 _DIST = _ROOT / "dist"
 _LAMBDA_IMAGE = "public.ecr.aws/lambda/python:3.14"
-_MODULES = ["identity"]
+_MODULES = ["identity", "person"]
 # The runtime drops AWS_REGION passed with --env; boto3 reads AWS_DEFAULT_REGION
 _AWS_ENVIRONMENT = {"AWS_DEFAULT_REGION": "eu-west-1", "AWS_ACCESS_KEY_ID": "test", "AWS_SECRET_ACCESS_KEY": "test"}
 
@@ -148,6 +148,11 @@ def test_unzipped_artifact_fits_the_lambda_limit(module: str) -> None:
     assert unzipped < 250 * 1024 * 1024
 
 
+@pytest.fixture
+def person_runtime() -> Iterator[str]:
+    yield from _start_runtime("person", "modulith_core.person.lambdas.create_person_function.handler", {"PERSONS_TABLE_NAME": "persons"})
+
+
 def test_create_identity_rejects_a_bad_payload_inside_the_lambda_runtime(identity_runtime: str) -> None:
     # Fails validation before any AWS call: proves the artifact imports and wires without a network
     event = load_event("packaging", "invoke_create_identity")
@@ -157,3 +162,13 @@ def test_create_identity_rejects_a_bad_payload_inside_the_lambda_runtime(identit
 
     assert response["errorType"] == "ValidationError"
     assert "username" in response["errorMessage"]
+
+
+def test_create_person_rejects_a_bad_body_inside_the_lambda_runtime(person_runtime: str) -> None:
+    # Answers 400 before any AWS call: proves the artifact imports and wires without a network
+    event = load_event("packaging", "http_api_v2_create_person")
+    event["body"] = "{}"
+
+    response = _invoke(person_runtime, event)
+
+    assert response["statusCode"] == 400

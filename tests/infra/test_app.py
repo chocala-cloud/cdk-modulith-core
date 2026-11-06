@@ -9,7 +9,7 @@ pytestmark = pytest.mark.infra
 
 
 def test_app_creates_every_stack_for_every_environment(tmp_path: Path) -> None:
-    for module in ("identity",):
+    for module in ("identity", "person"):
         (tmp_path / module / "package").mkdir(parents=True)
 
     app = build_app(dist=tmp_path)
@@ -20,6 +20,10 @@ def test_app_creates_every_stack_for_every_environment(tmp_path: Path) -> None:
         ("ModulithCoreIdentity-production", "792289066708", "eu-west-1", True),
         ("ModulithCoreIdentityData-development", "068889454979", "eu-west-1", False),
         ("ModulithCoreIdentityData-production", "792289066708", "eu-west-1", True),
+        ("ModulithCorePerson-development", "068889454979", "eu-west-1", False),
+        ("ModulithCorePerson-production", "792289066708", "eu-west-1", True),
+        ("ModulithCorePersonData-development", "068889454979", "eu-west-1", False),
+        ("ModulithCorePersonData-production", "792289066708", "eu-west-1", True),
     ]
 
     app.synth()
