@@ -17,7 +17,7 @@ approves its `cdk diff` (`workflow.md`).
 | functional  | `tests/functional` / `functional`   | real `AppConfig.load` → real adapters → `handler`                                                            | same as integration; only the endpoints change                                                 |
 | packaging   | `tests/packaging` / `packaging`     | each `dist/<module>/package`: only its module, no build dependencies, arm64, sizes, the Lambda runtime (RIE) | Docker; `PACKAGING_REQUIRE=1` turns a skip into a failure                                      |
 | infra       | `tests/infra` / `infra`             | the synthesised templates and the validation in `infra/config/`                                              | none: synth is pure                                                                            |
-| mutation    | `make mutation`                     | that the tests notice changes                                                                                | mutmut (`--max-children 1` for CDK code)                                                       |
+| mutation    | `make mutation`                     | that the infra tests notice changes; mutmut 3 cannot map `modules/<m>/src`, so the modules are not mutated   | mutmut (`--max-children 1` for CDK code)                                                       |
 
 import-linter keeps the layers independent of each other, and `tests.unit` free of I/O libraries and of
 `modulith_core.*.lambdas`.
