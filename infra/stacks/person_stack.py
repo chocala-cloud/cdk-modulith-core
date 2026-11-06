@@ -84,7 +84,18 @@ class PersonStack(Stack):
             encryption=QueueEncryption.SQS_MANAGED,
             enforce_ssl=True,
         )
-        role = Role(self, "PersonEventsPipeRole", assumed_by=ServicePrincipal("pipes.amazonaws.com"))
+        pipe_name = f"modulith-core-person-events-{slug}"
+        role = Role(
+            self,
+            "PersonEventsPipeRole",
+            assumed_by=ServicePrincipal(
+                "pipes.amazonaws.com",
+                conditions={
+                    "StringEquals": {"aws:SourceAccount": self.account},
+                    "ArnLike": {"aws:SourceArn": f"arn:{self.partition}:pipes:{self.region}:{self.account}:pipe/{pipe_name}"},
+                },
+            ),
+        )
         role.add_to_policy(
             PolicyStatement(actions=["dynamodb:DescribeStream", "dynamodb:GetRecords", "dynamodb:GetShardIterator"], resources=[stream_arn])
         )
@@ -93,10 +104,10 @@ class PersonStack(Stack):
         role.add_to_policy(PolicyStatement(actions=["sqs:SendMessage"], resources=[dead_letter_queue.queue_arn]))
         role.add_to_policy(PolicyStatement(actions=["events:PutEvents"], resources=[bus_arn]))
 
-        CfnPipe(
+        pipe = CfnPipe(
             self,
             "PersonEventsPipe",
-            name=f"modulith-core-person-events-{slug}",
+            name=pipe_name,
             role_arn=role.role_arn,
             source=stream_arn,
             source_parameters=CfnPipe.PipeSourceParametersProperty(
@@ -117,3 +128,5 @@ class PersonStack(Stack):
                 input_template='{"personId": "<$.dynamodb.NewImage.personId.S>", "identityId": "<$.dynamodb.NewImage.identityId.S>"}',
             ),
         )
+        # Pipes checks its source access on creation: the L1 pipe must wait for the role's policy too
+        pipe.node.add_dependency(role)

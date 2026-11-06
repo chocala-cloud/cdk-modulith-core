@@ -6,7 +6,7 @@ from aws_lambda_powertools.utilities.parser import parse
 from aws_lambda_powertools.utilities.parser.models import APIGatewayProxyEventV2Model
 from pydantic import BaseModel, Field
 
-from modulith_core.identity.domain.model.errors import IdentityNotFoundError
+from modulith_core.identity.domain.model.errors import IdentityNotFoundError, UserNotFoundError
 from modulith_core.identity.domain.model.identity import IdentityId
 from modulith_core.identity.domain.port.inbound.get_identity_port import GetIdentityPort
 
@@ -24,6 +24,8 @@ def handle(event: dict[str, Any], port: GetIdentityPort) -> dict[str, Any]:
         profile = port.handle(IdentityId(user_context.identity_id))
     except IdentityNotFoundError:
         return _response(404, {"message": "identity not found"})
+    except UserNotFoundError:
+        return _response(404, {"message": "user not found"})
     return _response(200, {"identityId": profile.identity_id, "personId": profile.person_id, "email": profile.email})
 
 

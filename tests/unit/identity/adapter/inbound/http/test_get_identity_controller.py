@@ -3,6 +3,7 @@ import json
 import pytest
 
 from modulith_core.identity.adapter.inbound.http.get_identity_controller import handle
+from modulith_core.identity.domain.model.errors import UserNotFoundError
 from modulith_core.identity.domain.model.identity import IdentityId
 from modulith_core.identity.domain.port.inbound.get_identity_port import GetIdentityOutputValue
 from tests.support.events import load_event
@@ -39,3 +40,12 @@ def test_handle_answers_404_when_the_identity_is_unknown() -> None:
 
     assert response["statusCode"] == 404
     assert json.loads(response["body"]) == {"message": "identity not found"}
+
+
+def test_handle_answers_404_when_the_cognito_user_is_gone() -> None:
+    port = GetIdentityPortStub(failure=UserNotFoundError("user 'ana' not found in eu-west-1_Test"))
+
+    response = handle(load_event("unit", "http_api_v2_get_identity"), port)
+
+    assert response["statusCode"] == 404
+    assert json.loads(response["body"]) == {"message": "user not found"}

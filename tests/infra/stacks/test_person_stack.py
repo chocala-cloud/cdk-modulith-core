@@ -139,6 +139,29 @@ def test_pipe_role_reads_the_stream_and_puts_events_on_the_bus(dev: Template) ->
     ]
 
 
+def test_pipe_waits_for_its_role_and_policy(dev: Template) -> None:
+    # Pipes checks its source access on creation: without the policy in place the pipe ends CREATE_FAILED
+    pipe = _resource(dev, "AWS::Pipes::Pipe", "PersonEventsPipe")
+
+    assert set(pipe.get("DependsOn", [])) >= {"PersonEventsPipeRole604CAC40", "PersonEventsPipeRoleDefaultPolicy1B0C539A"}
+
+
+def test_only_the_person_events_pipe_can_assume_its_role(dev: Template) -> None:
+    role = _resource(dev, "AWS::IAM::Role", "PersonEventsPipeRole604CAC40")["Properties"]
+
+    assert role["AssumeRolePolicyDocument"]["Statement"] == [
+        {
+            "Action": "sts:AssumeRole",
+            "Condition": {
+                "StringEquals": {"aws:SourceAccount": "111111111111"},
+                "ArnLike": {"aws:SourceArn": "arn:aws:pipes:eu-west-1:111111111111:pipe/modulith-core-person-events-development"},
+            },
+            "Effect": "Allow",
+            "Principal": {"Service": "pipes.amazonaws.com"},
+        }
+    ]
+
+
 def test_pipe_emits_person_created_from_inserts_on_the_platform_bus(dev: Template) -> None:
     pipe = _resource(dev, "AWS::Pipes::Pipe", "PersonEventsPipe")["Properties"]
 

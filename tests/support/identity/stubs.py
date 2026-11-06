@@ -58,10 +58,13 @@ class CreateIdentityPortStub(CreateIdentityPort):
 @dataclass
 class GetIdentityPortStub(GetIdentityPort):
     output: GetIdentityOutputValue | None = None
+    failure: Exception | None = None
     received: list[IdentityId] = field(default_factory=list)
 
     def handle(self, identity_id: IdentityId) -> GetIdentityOutputValue:
         self.received.append(identity_id)
+        if self.failure is not None:
+            raise self.failure
         if self.output is None:
             raise IdentityNotFoundError(f"no identity {identity_id!r}")
         return self.output
