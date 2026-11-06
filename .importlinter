@@ -1,0 +1,82 @@
+[importlinter]
+root_packages =
+    modulith_core
+    infra
+    tests
+include_external_packages = True
+
+[importlinter:contract:independence]
+name = Modules are independent
+type = independence
+modules =
+    modulith_core.identity
+    modulith_core.person
+
+[importlinter:contract:domain]
+name = Domain is pure
+type = forbidden
+source_modules =
+    modulith_core.*.domain
+forbidden_modules =
+    modulith_core.*.adapter
+    modulith_core.*.config
+    modulith_core.*.lambdas
+    boto3
+    botocore
+    aws_lambda_powertools
+
+[importlinter:contract:inbound]
+name = Inbound side sees only inbound ports
+type = forbidden
+source_modules =
+    modulith_core.*.adapter.inbound
+    modulith_core.*.domain.model
+    modulith_core.*.domain.port.inbound
+forbidden_modules =
+    modulith_core.*.adapter.outbound
+    modulith_core.*.domain.port.outbound
+    modulith_core.*.domain.usecase
+
+[importlinter:contract:outbound]
+name = Outbound side sees only outbound ports
+type = forbidden
+source_modules =
+    modulith_core.*.adapter.outbound
+    modulith_core.*.domain.model
+    modulith_core.*.domain.port.outbound
+forbidden_modules =
+    modulith_core.*.adapter.inbound
+    modulith_core.*.domain.port.inbound
+    modulith_core.*.domain.usecase
+
+[importlinter:contract:lambdas]
+name = Only the lambdas wire
+type = forbidden
+source_modules =
+    modulith_core.*.domain
+    modulith_core.*.adapter
+    modulith_core.*.config
+forbidden_modules =
+    modulith_core.*.lambdas
+
+[importlinter:contract:unit-no-io]
+name = Unit tests do no I/O
+type = forbidden
+source_modules =
+    tests.unit
+forbidden_modules =
+    modulith_core.*.lambdas
+    testcontainers
+    docker
+    respx
+    pytest_httpserver
+
+[importlinter:contract:test-layers]
+name = Test layers are independent
+type = independence
+modules =
+    tests.unit
+    tests.integration
+    tests.functional
+    tests.packaging
+    tests.infra

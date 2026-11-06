@@ -1,0 +1,40 @@
+# Modules
+
+This repo is a set of **independent modules** (identity, person, …). Each module is a uv workspace member
+with one hexagonal Python package, its own stacks, its own DynamoDB tables and one Lambda per use case. It
+is deployed on its own.
+
+## Boundaries
+
+- A module **never imports another module**. import-linter's `independence` contract enforces it; every
+  new module adds its line there.
+- Modules talk only through:
+  - **events** on the platform bus (`/avila-labs/<slug>/cdk-platform-infra/events/bus-arn`), produced from
+    the owner's table stream by an EventBridge Pipe, never by application code, and consumed behind SQS
+    with a dead-letter queue;
+  - **read-only grants** on another module's table, its ARN read from SSM;
+  - **a function ARN** read from SSM, only when an event cannot do it and the caller is waiting.
+- A Lambda never invokes another Lambda to build a response.
+- **Events carry identifiers.** Personal data in an event is an exception that needs a reason: it lands in
+  every consumer's queue, dead-letter queue and logs.
+
+## What a module exposes
+
+- Its use-case Lambdas return a resource of their own, independent of the client. The **routes are
+  declared by the entry that exposes them** (the web HTTP API in `cdk-bff-subscriptions`), from the
+  function ARNs this repo publishes. No module creates a route.
+- **Data rule:** what the user provides (a name, a contact email) comes in the body; facts about the user
+  (`identityId`, `personId`, `orgId`, `role`) come only from the authorizer context
+  (`requestContext.authorizer.lambda`). A `personId` that is missing, `null` or empty means "no person".
+
+## Adding a module
+
+1. `modules/<m>/pyproject.toml` (`name = "modulith-core-<m>"`, `module-name = "modulith_core.<m>"`) and
+   `src/modulith_core/<m>/` with `py.typed` and the hexagonal packages; never a
+   `modulith_core/__init__.py`.
+2. Root `pyproject.toml`: the dependency, `[tool.uv.sources]`, `[tool.mutmut] source_paths`.
+3. `mypy.ini` `mypy_path`, `ruff.toml` `src`, `.coveragerc.toml` `source`.
+4. `.importlinter`: a line in `Modules are independent`.
+5. `infra/stacks/<m>_data_stack.py` and `<m>_stack.py` (`ModulithCore<M>Data-<slug>`,
+   `ModulithCore<M>-<slug>`), wired in `app.py` with `dist / "<m>" / "package"`.
+6. Tests in every layer under `tests/<layer>/<m>/`, and the module in the packaging test's parameters.

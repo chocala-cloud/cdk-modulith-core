@@ -1,0 +1,20 @@
+---
+paths:
+  - "infra/stacks/**"
+  - "app.py"
+---
+
+# CDK resources
+
+- Each module has two stacks per environment: `ModulithCore<Module>Data-<env-slug>` holds its stateful
+  resources (tables); `ModulithCore<Module>-<env-slug>` holds the rest (Lambdas, queues, rules, pipes,
+  the SSM parameters of its functions). A failure in the second never touches the first.
+- Tables are `TableV2`, on demand, with `RemovalPolicy.RETAIN`, deletion protection and point-in-time
+  recovery in every environment.
+- Every stack tags itself with `Project` (`cdk-modulith-core`), `Environment` (`environment_config.env`:
+  `DEVELOPMENT|PRODUCTION`), `ManagedBy` (`cdk`) and `Module` (four `Tags.of(self).add(...)` lines).
+- IAM statements are explicit `PolicyStatement`s on the exact ARNs. Never `table.grant*()`: it adds
+  `index/*`. The only `*` allowed is `dynamodb:ListStreams`, which takes no resource.
+- `function_name` is `modulith-core-<module>-<use-case>-<env-slug>` (no `-function` suffix: the limit is
+  64 characters). Runtime `PYTHON_3_14`, `ARM_64`, JSON logs to the module's log group
+  `/avila-labs/<env-slug>/modulith-core-<module>-lambda-log-group`.
