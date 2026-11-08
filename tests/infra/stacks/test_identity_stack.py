@@ -110,7 +110,7 @@ def test_functions_run_the_identity_artifact_on_python_314_arm64(dev: Template, 
             "Handler": handler,
             "Runtime": "python3.14",
             "Architectures": ["arm64"],
-            "MemorySize": 512,
+            "MemorySize": 1024,
             "Timeout": 10,
             "LoggingConfig": {"LogFormat": "JSON", "LogGroup": {"Ref": "IdentityLambdaLogGroupF85A37BC"}},
             "Environment": {

@@ -101,7 +101,7 @@ def test_create_person_runs_the_person_artifact_on_python_314_arm64(dev: Templat
             "Handler": "modulith_core.person.lambdas.create_person_function.handler",
             "Runtime": "python3.14",
             "Architectures": ["arm64"],
-            "MemorySize": 512,
+            "MemorySize": 1024,
             "Timeout": 10,
             "LoggingConfig": {"LogFormat": "JSON", "LogGroup": {"Ref": "PersonLambdaLogGroup97CBA32F"}},
             "Environment": {"Variables": {"PERSONS_TABLE_NAME": _TABLE_NAME, "POWERTOOLS_SERVICE_NAME": "modulith-core-person"}},

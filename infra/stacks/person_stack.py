@@ -45,7 +45,7 @@ class PersonStack(Stack):
             architecture=Architecture.ARM_64,
             handler="modulith_core.person.lambdas.create_person_function.handler",
             code=Code.from_asset(str(code_path)),
-            memory_size=512,
+            memory_size=1024,
             timeout=Duration.seconds(10),
             logging_format=LoggingFormat.JSON,
             log_group=log_group,
