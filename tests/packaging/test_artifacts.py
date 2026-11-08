@@ -10,7 +10,7 @@ from typing import Any, NoReturn
 import httpx
 import pytest
 
-from tests.support.events import load_event
+from tests.support.fixtures import load_event
 
 pytestmark = pytest.mark.packaging
 

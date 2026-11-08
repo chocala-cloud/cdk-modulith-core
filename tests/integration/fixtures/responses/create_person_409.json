@@ -1,0 +1,5 @@
+{
+  "statusCode": 409,
+  "headers": { "Content-Type": "application/json" },
+  "body": { "message": "person already exists" }
+}

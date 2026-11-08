@@ -37,4 +37,7 @@ is deployed on its own.
 4. `.importlinter`: a line in `Modules are independent`.
 5. `infra/stacks/<m>_data_stack.py` and `<m>_stack.py` (`ModulithCore<M>Data-<slug>`,
    `ModulithCore<M>-<slug>`), wired in `app.py` with `dist / "<m>" / "package"`.
-6. Tests in every layer under `tests/<layer>/<m>/`, and the module in the packaging test's parameters.
+6. Tests (`testing-strategy.md`): unit and integration under `tests/<layer>/<m>/`; its business cases in
+   `tests/functional/test_<case>.py`; its tables in `tests/support/containers.py` (`TableName`,
+   `_TABLE_NAMES`, `_build_data_stacks`) and its Lambdas in `_clear_wiring` of `tests/functional/conftest.py`;
+   the module in the packaging test's parameters.

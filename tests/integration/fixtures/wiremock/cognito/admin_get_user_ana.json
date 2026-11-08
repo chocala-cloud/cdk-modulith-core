@@ -1,0 +1,27 @@
+{
+  "request": {
+    "method": "POST",
+    "url": "/",
+    "headers": {
+      "X-Amz-Target": {
+        "equalTo": "AWSCognitoIdentityProviderService.AdminGetUser"
+      }
+    },
+    "bodyPatterns": [
+      { "equalToJson": { "UserPoolId": "eu-west-1_Test", "Username": "ana" } }
+    ]
+  },
+  "response": {
+    "status": 200,
+    "headers": { "Content-Type": "application/x-amz-json-1.1" },
+    "jsonBody": {
+      "Username": "ana",
+      "UserAttributes": [
+        { "Name": "sub", "Value": "sub-ana" },
+        { "Name": "email", "Value": "ana@avila-labs.dev" }
+      ],
+      "Enabled": true,
+      "UserStatus": "CONFIRMED"
+    }
+  }
+}

@@ -66,6 +66,9 @@ source_modules =
     tests.unit
 forbidden_modules =
     modulith_core.*.lambdas
+    modulith_core.*.adapter.inbound
+    aws_lambda_powertools
+    tests.support.fixtures
     testcontainers
     docker
     respx

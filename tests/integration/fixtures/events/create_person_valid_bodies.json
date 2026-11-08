@@ -1,0 +1,44 @@
+{
+  "salutation-mr": {
+    "firstName": "Ana",
+    "nationality": "ES",
+    "email": "ana@avila-labs.dev",
+    "salutation": "MR"
+  },
+  "salutation-mrs": {
+    "firstName": "Ana",
+    "nationality": "ES",
+    "email": "ana@avila-labs.dev",
+    "salutation": "MRS"
+  },
+  "salutation-ms": {
+    "firstName": "Ana",
+    "nationality": "ES",
+    "email": "ana@avila-labs.dev",
+    "salutation": "MS"
+  },
+  "salutation-mx": {
+    "firstName": "Ana",
+    "nationality": "ES",
+    "email": "ana@avila-labs.dev",
+    "salutation": "MX"
+  },
+  "gender-female": {
+    "firstName": "Ana",
+    "nationality": "ES",
+    "email": "ana@avila-labs.dev",
+    "gender": "FEMALE"
+  },
+  "gender-male": {
+    "firstName": "Ana",
+    "nationality": "ES",
+    "email": "ana@avila-labs.dev",
+    "gender": "MALE"
+  },
+  "gender-non-binary": {
+    "firstName": "Ana",
+    "nationality": "ES",
+    "email": "ana@avila-labs.dev",
+    "gender": "NON_BINARY"
+  }
+}

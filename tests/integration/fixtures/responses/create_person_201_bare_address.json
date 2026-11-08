@@ -1,0 +1,34 @@
+{
+  "statusCode": 201,
+  "headers": { "Content-Type": "application/json" },
+  "body": {
+    "personId": "01JC5Z8Y6QXD2PHWEXH1FBKA6G",
+    "identityId": "01JC5Z8Y6Q7K3M2N1P0R9S8T7V",
+    "firstName": "Ana",
+    "middleName": null,
+    "lastName": null,
+    "salutation": null,
+    "birthDate": null,
+    "gender": null,
+    "locale": null,
+    "nationality": "ES",
+    "externalId": null,
+    "email": "ana@avila-labs.dev",
+    "travelDocs": [],
+    "phones": [],
+    "addresses": [
+      {
+        "type": "WORK",
+        "street": "Gran Vía 28",
+        "apartment": null,
+        "city": "Madrid",
+        "state": null,
+        "postalCode": null,
+        "country": "ES"
+      }
+    ],
+    "status": "active",
+    "createdAt": "2026-11-07T10:00:00.000Z",
+    "updatedAt": "2026-11-07T10:00:00.000Z"
+  }
+}

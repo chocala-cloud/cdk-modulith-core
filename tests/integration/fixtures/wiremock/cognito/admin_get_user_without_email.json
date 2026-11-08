@@ -1,0 +1,21 @@
+{
+  "request": {
+    "method": "POST",
+    "url": "/",
+    "headers": {
+      "X-Amz-Target": {
+        "equalTo": "AWSCognitoIdentityProviderService.AdminGetUser"
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": { "Content-Type": "application/x-amz-json-1.1" },
+    "jsonBody": {
+      "Username": "ana",
+      "UserAttributes": [{ "Name": "sub", "Value": "sub-ana" }],
+      "Enabled": true,
+      "UserStatus": "CONFIRMED"
+    }
+  }
+}

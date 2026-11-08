@@ -1,0 +1,38 @@
+{
+  "version": "2.0",
+  "routeKey": "POST /v1/people",
+  "rawPath": "/v1/people",
+  "rawQueryString": "",
+  "cookies": ["__Host-avl-session=c2Vzc2lvbi1hbmE"],
+  "headers": {
+    "accept": "application/json",
+    "x-forwarded-for": "203.0.113.7",
+    "content-type": "application/json"
+  },
+  "requestContext": {
+    "accountId": "111111111111",
+    "apiId": "a1b2c3d4e5",
+    "authorizer": {
+      "lambda": {
+        "identityId": "01JC5Z8Y6Q7K3M2N1P0R9S8T7V",
+        "personId": ""
+      }
+    },
+    "domainName": "a1b2c3d4e5.execute-api.eu-west-1.amazonaws.com",
+    "domainPrefix": "a1b2c3d4e5",
+    "http": {
+      "method": "POST",
+      "path": "/v1/people",
+      "protocol": "HTTP/1.1",
+      "sourceIp": "203.0.113.7",
+      "userAgent": "Mozilla/5.0"
+    },
+    "requestId": "JKJaXmPLvHcESHA=",
+    "routeKey": "POST /v1/people",
+    "stage": "$default",
+    "time": "07/Nov/2026:10:00:00 +0000",
+    "timeEpoch": 1794045600000
+  },
+  "isBase64Encoded": false,
+  "body": "{\"firstName\": \"Ana\", \"middleName\": \"María\", \"lastName\": \"Ávila\", \"salutation\": \"MS\", \"birthDate\": \"1990-01-15\", \"gender\": \"FEMALE\", \"locale\": \"es-ES\", \"nationality\": \"ES\", \"externalId\": \"EXT12345\", \"email\": \"ana@avila-labs.dev\", \"travelDocs\": [{\"type\": \"PASSPORT\", \"number\": \"PAA123456\", \"country\": \"ES\", \"expirationDate\": \"2030-12-31\"}], \"phones\": [{\"prefix\": \"+34\", \"number\": \"612345678\", \"type\": \"MOBILE\"}], \"addresses\": [{\"type\": \"HOME\", \"street\": \"Calle Mayor 1\", \"apartment\": \"3B\", \"city\": \"Madrid\", \"state\": \"Madrid\", \"postalCode\": \"28013\", \"country\": \"ES\"}]}"
+}

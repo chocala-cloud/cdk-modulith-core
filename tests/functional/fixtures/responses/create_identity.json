@@ -1,0 +1,9 @@
+{
+  "identityId": "<ulid>",
+  "userId": "sub-ana",
+  "username": "ana",
+  "status": "active",
+  "personId": null,
+  "createdAt": "<timestamp>",
+  "updatedAt": "<timestamp>"
+}

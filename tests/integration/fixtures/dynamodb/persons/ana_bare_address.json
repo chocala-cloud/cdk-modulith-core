@@ -1,0 +1,22 @@
+[
+  {
+    "personId": "01JC5Z8Y6QXD2PHWEXH1FBKA6G",
+    "identityId": "01JC5Z8Y6Q7K3M2N1P0R9S8T7V",
+    "firstName": "Ana",
+    "nationality": "ES",
+    "email": "ana@avila-labs.dev",
+    "travelDocs": [],
+    "phones": [],
+    "addresses": [
+      {
+        "type": "WORK",
+        "street": "Gran Vía 28",
+        "city": "Madrid",
+        "country": "ES"
+      }
+    ],
+    "status": "active",
+    "createdAt": "2026-11-07T10:00:00.000Z",
+    "updatedAt": "2026-11-07T10:00:00.000Z"
+  }
+]

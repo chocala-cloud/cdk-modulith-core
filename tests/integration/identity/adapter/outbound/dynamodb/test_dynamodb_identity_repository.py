@@ -8,8 +8,16 @@ from ulid import ULID
 from modulith_core.identity.adapter.outbound.dynamodb.dynamodb_identity_repository import DynamoDbIdentityRepository
 from modulith_core.identity.domain.model.errors import IdentityAlreadyExistsError, IdentityNotFoundError
 from modulith_core.identity.domain.model.identity import IdentityId, UserId
-from tests.support.factory.identity import TEST_IDENTITY_ID, TEST_NOW, TEST_PERSON_ID, TEST_USER_ID, create_identity, unsaved
-from tests.support.identity.tables import TEST_USER_POOL_ID
+from tests.support.factory.identity import (
+    TEST_IDENTITY_ID,
+    TEST_NOW,
+    TEST_PERSON_ID,
+    TEST_USER_ID,
+    TEST_USER_POOL_ID,
+    create_identity,
+    unsaved,
+)
+from tests.support.fixtures import load_json
 
 if TYPE_CHECKING:
     from mypy_boto3_dynamodb.service_resource import Table
@@ -28,15 +36,8 @@ def test_create_writes_the_identity_with_a_generated_id_and_timestamps(identitie
     identity = _repository(identities_table).create(_ANA)
 
     assert identity == create_identity()
-    assert identities_table.get_item(Key={"providerSubject": "cognito#eu-west-1_Test#sub-ana"})["Item"] == {
-        "providerSubject": "cognito#eu-west-1_Test#sub-ana",
-        "identityId": "01JC5Z8Y6Q7K3M2N1P0R9S8T7V",
-        "userId": "sub-ana",
-        "username": "ana",
-        "status": "active",
-        "createdAt": "2026-11-07T10:00:00.000Z",
-        "updatedAt": "2026-11-07T10:00:00.000Z",
-    }
+    stored = identities_table.get_item(Key={"providerSubject": "cognito#eu-west-1_Test#sub-ana"})["Item"]
+    assert stored == load_json("integration", "dynamodb", "identities", "ana.json")[0]
 
 
 def test_create_generates_a_ulid_by_default(identities_table: Table) -> None:
@@ -48,43 +49,41 @@ def test_create_generates_a_ulid_by_default(identities_table: Table) -> None:
     assert str(ULID.from_str(identity_id)) == identity_id
 
 
+@pytest.mark.dynamodb_items("identities", "ana.json")
 def test_create_refuses_a_user_with_an_identity(identities_table: Table) -> None:
-    repository = _repository(identities_table)
-    repository.create(_ANA)
-
     with pytest.raises(IdentityAlreadyExistsError, match=r"^user 'sub-ana' already has an identity$"):
-        repository.create(_ANA)
+        _repository(identities_table).create(_ANA)
 
 
-def test_find_by_user_id_reads_it_back(identities_table: Table) -> None:
-    repository = _repository(identities_table)
-    created = repository.create(_ANA)
+@pytest.mark.dynamodb_items("identities", "ana.json")
+def test_find_by_user_id_reads_the_stored_identity(identities_table: Table) -> None:
+    identity = _repository(identities_table).find_by_user_id(TEST_USER_ID)
 
-    assert repository.find_by_user_id(TEST_USER_ID) == created
+    assert identity == create_identity()
 
 
 def test_find_by_user_id_of_an_unknown_user_is_none(identities_table: Table) -> None:
     assert _repository(identities_table).find_by_user_id(UserId("sub-nobody")) is None
 
 
+@pytest.mark.dynamodb_items("identities", "ana.json")
 def test_find_by_identity_id_uses_the_index(identities_table: Table) -> None:
-    repository = _repository(identities_table)
-    created = repository.create(_ANA)
+    identity = _repository(identities_table).find_by_identity_id(TEST_IDENTITY_ID)
 
-    assert repository.find_by_identity_id(TEST_IDENTITY_ID) == created
+    assert identity == create_identity()
 
 
 def test_find_by_identity_id_of_an_unknown_identity_is_none(identities_table: Table) -> None:
     assert _repository(identities_table).find_by_identity_id(IdentityId("01JC5Z8Y6QNOBODYNOBODYNOBO")) is None
 
 
+@pytest.mark.dynamodb_items("identities", "ana.json")
 def test_update_stores_the_person_and_renews_updated_at(identities_table: Table) -> None:
-    created = _repository(identities_table).create(_ANA)
     later = DynamoDbIdentityRepository(table=identities_table, user_pool_id=TEST_USER_POOL_ID, clock=lambda: _LATER)
 
-    updated = later.update(replace(created, person_id=TEST_PERSON_ID))
+    updated = later.update(replace(create_identity(), person_id=TEST_PERSON_ID))
 
-    assert updated == replace(created, person_id=TEST_PERSON_ID, updated_at=_LATER)
+    assert updated == create_identity(person_id=TEST_PERSON_ID, updated_at=_LATER)
     assert later.find_by_user_id(TEST_USER_ID) == updated
 
 

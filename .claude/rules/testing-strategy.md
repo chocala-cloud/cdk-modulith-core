@@ -10,34 +10,76 @@ approves its `cdk diff` (`workflow.md`).
 
 ## Layers
 
-| Layer       | Directory / marker                  | What it tests                                                                                                | Doubles                                                                                        |
-| ----------- | ----------------------------------- | ------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------- |
-| unit        | `tests/unit` / `unit`               | models, use cases, config, inbound adapters with event fixtures                                              | hand-written `Protocol` stubs from `tests/support/<module>/stubs.py`                           |
-| integration | `tests/integration` / `integration` | **one** outbound adapter against its real technology                                                         | DynamoDB Local (testcontainers); the real boto3 client against `pytest-httpserver` for Cognito |
-| functional  | `tests/functional` / `functional`   | real `AppConfig.load` → real adapters → `handler`                                                            | same as integration; only the endpoints change                                                 |
-| packaging   | `tests/packaging` / `packaging`     | each `dist/<module>/package`: only its module, no build dependencies, arm64, sizes, the Lambda runtime (RIE) | Docker; `PACKAGING_REQUIRE=1` turns a skip into a failure                                      |
-| infra       | `tests/infra` / `infra`             | the synthesised templates and the validation in `infra/config/`                                              | none: synth is pure                                                                            |
-| mutation    | `make mutation`                     | that the infra tests notice changes; mutmut 3 cannot map `modules/<m>/src`, so the modules are not mutated   | mutmut (`--max-children 1` for CDK code)                                                       |
+| Layer       | Directory / marker                  | What it tests                                                                                                                                  | Doubles                                                                                       |
+| ----------- | ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| unit        | `tests/unit` / `unit`               | use cases, services (`domain/service/`), models, config, pure helpers; **never a handler, never Docker**                                       | hand-written `Protocol` stubs from `tests/support/<module>/stubs.py`                          |
+| integration | `tests/integration` / `integration` | **one** adapter at its boundary: an inbound handler fed the AWS event with its use case stubbed, or an outbound adapter against its technology | inbound: the port stub behind `_build_port`, no container; outbound: DynamoDB Local, WireMock |
+| functional  | `tests/functional` / `functional`   | end-to-end **business cases**, across modules when the case crosses them: real `AppConfig.load` → real adapters → handlers                     | the same containers; nothing of the app is stubbed                                            |
+| packaging   | `tests/packaging` / `packaging`     | each `dist/<module>/package`: only its module, no build dependencies, arm64, sizes, the Lambda runtime (RIE)                                   | Docker; `PACKAGING_REQUIRE=1` turns a skip into a failure                                     |
+| infra       | `tests/infra` / `infra`             | the synthesised templates and the validation in `infra/config/`                                                                                | none: synth is pure                                                                           |
+| mutation    | `make mutation`                     | that the infra tests notice changes; mutmut 3 cannot map `modules/<m>/src`, so the modules are not mutated                                     | mutmut (`--max-children 1` for CDK code)                                                      |
 
-import-linter keeps the layers independent of each other, and `tests.unit` free of I/O libraries and of
-`modulith_core.*.lambdas`.
+import-linter keeps the layers independent of each other, and `tests.unit` free of I/O libraries, of
+`modulith_core.*.lambdas`, of `modulith_core.*.adapter.inbound` and of Powertools.
 
 ## Naming and structure
 
-- A test module mirrors its module: `tests/<layer>/<module>/<path>/test_<file>.py` for
-  `modules/<module>/src/modulith_core/<module>/<path>/<file>.py`; `tests/infra/<path>/test_<file>.py` for
-  `infra/`. Each declares `pytestmark = pytest.mark.<layer>`.
+- A unit or integration test module mirrors its module: `tests/<layer>/<module>/<path>/test_<file>.py` for
+  `modules/<module>/src/modulith_core/<module>/<path>/<file>.py` (an inbound integration test mirrors its
+  controller, even though it calls the Lambda's `handler`); `tests/infra/<path>/test_<file>.py` for `infra/`.
+  Each declares `pytestmark = pytest.mark.<layer>`.
+- A functional test module is named after its business case: `tests/functional/test_<case>.py`. Each case is
+  one multi-step test: generated values flow from one step to the next.
+- Tests of `tests/support/` live in the layer that can run them: `tests/unit/support/` (pure helpers) and
+  `tests/integration/support/` (the container lifecycle).
 - Test name: `test_<subject>_<behaviour>` in plain English. Never `test_should_*`, never a number, never a
   layer suffix: the marker says the layer.
 - One behaviour per test, arrange / act / assert separated by a blank line.
 - Tests are independent of order: pytest-randomly shuffles them on every run.
 - `@pytest.mark.parametrize` gets `ids=` when the values do not explain the case.
 
+## Containers and test data
+
+- **One file configures every container:** `tests/support/containers.py` (images with a pinned tag, ports,
+  readiness, emulator credentials, the tables created from the synthesised data stacks, how data is loaded and
+  reset). Nothing else starts a container.
+- **`tests/conftest.py` runs their lifecycle.** It is the only place with `scope="session"` fixtures:
+  imported into two conftest files, each layer would start its own container. A container starts the first
+  time a test of the run needs it and stops when the run ends; a test that uses none (unit, inbound) starts
+  none.
+- **A test declares its data with markers**, files relative to `tests/<layer>/fixtures/`:
+  `@pytest.mark.dynamodb_items("<table>", "<file>.json", ...)` (`fixtures/dynamodb/<table>/`) and
+  `@pytest.mark.wiremock_stubs("<file>.json", ...)` (`fixtures/wiremock/`, WireMock's own mapping format).
+  Markers on the module (`pytestmark`) and on the test add up.
+- **Every test that uses a container runs the same phases, in order:**
+
+  | Phase              | What happens                                                                  | Who                     |
+  | ------------------ | ----------------------------------------------------------------------------- | ----------------------- |
+  | 1. Reset           | every table emptied (the tables stay); WireMock's mappings and requests reset | `tests/conftest.py`     |
+  | 2. Load            | the files of `dynamodb_items` / `wiremock_stubs`                              | `tests/conftest.py`     |
+  | 3. Test setup      | environment variables, a stream reader, a stubbed `_build_port`               | the test's own fixtures |
+  | 4. Run             | arrange / act / assert                                                        | the test                |
+  | When the test ends | nothing: the data stays until the next reset, to inspect a failure            | —                       |
+
+  Only phase 1 deletes and only phase 2 loads fixtures. A fixture that touches a container depends on
+  `dynamodb` or `wiremock`, never on the session fixtures, so pytest cannot run it before phases 1–2.
+
+- DynamoDB items are plain JSON as the app stores them (numbers read as `Decimal`), not DynamoDB's typed JSON.
+- A stream reader (`dynamodb.open_stream(...)`) sees only what is written after it opens. It never uses a
+  `LATEST` iterator: DynamoDB Local rejects one on a shard without records once another table writes.
+
 ## Inputs and expected values
 
-- **Never build an incoming event in Python**: load `tests/<layer>/events/*.json`. `tests/unit/test_event_fixtures.py`
-  validates every fixture whose name starts with a known prefix against its Powertools model (`http_api_v2`,
-  `sqs`).
+- **Never build an incoming event in Python**: load `tests/<layer>/fixtures/events/*.json`. A test may only
+  replace `body` with a body from a cases file (`create_person_*_bodies.json`) or fill in a value generated
+  earlier in the same test (the authorizer's `identityId` after a sign-up). `tests/integration/test_event_fixtures.py`
+  validates every event fixture against its model (`http_api_v2`, `sqs`, `invoke_create_identity`); a fixture
+  invalid on purpose is registered there and must fail its model.
+- **Outputs are compared against JSON** in `tests/<layer>/fixtures/responses/`; an HTTP response is compared
+  with its `body` parsed (`to_json_response`). Integration compares by equality. Functional uses
+  `assert_matches`, where `"<ulid>"` and `"<timestamp>"` stand for what the app generates, and nothing else.
+- What an outbound adapter returns, and what a stubbed use case received, is asserted in Python with the domain
+  objects of `tests/support/factory/`.
 - Config objects come from the factories in `tests/support/factory/` (`create_config`), keyword-only, with
   `TEST_*` defaults. A rejection test passes the bad value to the factory.
 - Expected outputs are written **literally** (an SSM path, an IAM statement, a response body), so the test
@@ -48,10 +90,12 @@ import-linter keeps the layers independent of each other, and `tests.unit` free 
 
 - Unit tests use hand-written stubs that subclass the port and record what they received.
   `unittest.mock` only to assert that something was **not** called.
+- An inbound integration test calls the Lambda's `handler` with `_build_port` replaced by
+  `monkeypatch.setattr(<lambda module>, "_build_port", lambda: stub)`.
 - **Never mock a boto3 client** to assert what it sends: DynamoDB rejects what a mock accepts. Stateless
-  calls go to the real client against `pytest-httpserver`; stateful ones to DynamoDB Local.
-- **The test table comes from the synthesised template** (`tests/support/dynamodb.py`): one source of truth
-  for keys, indexes and streams. The container is session-scoped; each test gets its own table.
+  calls go to the real client against WireMock; stateful ones to DynamoDB Local.
+- **The test tables come from the synthesised templates** (`tests/support/containers.py`): one source of truth
+  for keys, indexes and streams.
 - `monkeypatch.setenv` only in `tests/functional`, where `os.environ` is the seam; a fixture clears each
   Lambda's `_build_port` cache around every test.
 
@@ -81,9 +125,10 @@ import-linter keeps the layers independent of each other, and `tests.unit` free 
 
 ## Not covered locally
 
-Verified after `make deploy-dev`, never claimed by a local test: IAM enforcement; `AdminGetUser` against
-the real user pool; the Pipe's filter and input template; delivery by the rule on the platform bus; the
-BFF's routes to these Lambdas.
+The functional tests apply the synthesised Pipe's filter and input template to the real stream record, so a
+renamed attribute fails locally. Verified after `make deploy-dev`, never claimed by a local test: IAM
+enforcement; `AdminGetUser` against the real user pool; the delivery by the Pipe and by the rule on the
+platform bus; the BFF's routes to these Lambdas.
 
 ## Red tests, coverage and mutation
 

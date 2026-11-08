@@ -1,0 +1,5 @@
+{
+  "statusCode": 404,
+  "headers": { "Content-Type": "application/json" },
+  "body": { "message": "identity not found" }
+}

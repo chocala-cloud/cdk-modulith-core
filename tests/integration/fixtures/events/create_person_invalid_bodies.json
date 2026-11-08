@@ -1,0 +1,284 @@
+{
+  "no-first-name": {
+    "nationality": "ES",
+    "email": "ana@avila-labs.dev"
+  },
+  "blank-first-name": {
+    "firstName": "   ",
+    "nationality": "ES",
+    "email": "ana@avila-labs.dev"
+  },
+  "long-first-name": {
+    "firstName": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "nationality": "ES",
+    "email": "ana@avila-labs.dev"
+  },
+  "empty-middle-name": {
+    "firstName": "Ana",
+    "nationality": "ES",
+    "email": "ana@avila-labs.dev",
+    "middleName": ""
+  },
+  "no-nationality": {
+    "firstName": "Ana",
+    "email": "ana@avila-labs.dev"
+  },
+  "lowercase-nationality": {
+    "firstName": "Ana",
+    "nationality": "es",
+    "email": "ana@avila-labs.dev"
+  },
+  "alpha-3-nationality": {
+    "firstName": "Ana",
+    "nationality": "ESP",
+    "email": "ana@avila-labs.dev"
+  },
+  "no-email": {
+    "firstName": "Ana",
+    "nationality": "ES"
+  },
+  "invalid-email": {
+    "firstName": "Ana",
+    "nationality": "ES",
+    "email": "not-an-email"
+  },
+  "unknown-salutation": {
+    "firstName": "Ana",
+    "nationality": "ES",
+    "email": "ana@avila-labs.dev",
+    "salutation": "SIR"
+  },
+  "unknown-gender": {
+    "firstName": "Ana",
+    "nationality": "ES",
+    "email": "ana@avila-labs.dev",
+    "gender": "OTHER"
+  },
+  "lowercase-gender": {
+    "firstName": "Ana",
+    "nationality": "ES",
+    "email": "ana@avila-labs.dev",
+    "gender": "female"
+  },
+  "future-birth-date": {
+    "firstName": "Ana",
+    "nationality": "ES",
+    "email": "ana@avila-labs.dev",
+    "birthDate": "2999-01-01"
+  },
+  "malformed-birth-date": {
+    "firstName": "Ana",
+    "nationality": "ES",
+    "email": "ana@avila-labs.dev",
+    "birthDate": "15/01/1990"
+  },
+  "malformed-locale": {
+    "firstName": "Ana",
+    "nationality": "ES",
+    "email": "ana@avila-labs.dev",
+    "locale": "spanish"
+  },
+  "travel-doc-without-type": {
+    "firstName": "Ana",
+    "nationality": "ES",
+    "email": "ana@avila-labs.dev",
+    "travelDocs": [
+      {
+        "number": "PAA123456",
+        "country": "ES",
+        "expirationDate": "2030-12-31"
+      }
+    ]
+  },
+  "travel-doc-without-number": {
+    "firstName": "Ana",
+    "nationality": "ES",
+    "email": "ana@avila-labs.dev",
+    "travelDocs": [
+      {
+        "type": "PASSPORT",
+        "country": "ES",
+        "expirationDate": "2030-12-31"
+      }
+    ]
+  },
+  "travel-doc-without-country": {
+    "firstName": "Ana",
+    "nationality": "ES",
+    "email": "ana@avila-labs.dev",
+    "travelDocs": [
+      {
+        "type": "PASSPORT",
+        "number": "PAA123456",
+        "expirationDate": "2030-12-31"
+      }
+    ]
+  },
+  "travel-doc-without-expiration-date": {
+    "firstName": "Ana",
+    "nationality": "ES",
+    "email": "ana@avila-labs.dev",
+    "travelDocs": [
+      {
+        "type": "PASSPORT",
+        "number": "PAA123456",
+        "country": "ES"
+      }
+    ]
+  },
+  "unknown-travel-doc-type": {
+    "firstName": "Ana",
+    "nationality": "ES",
+    "email": "ana@avila-labs.dev",
+    "travelDocs": [
+      {
+        "type": "VISA",
+        "number": "PAA123456",
+        "country": "ES",
+        "expirationDate": "2030-12-31"
+      }
+    ]
+  },
+  "phone-prefix-without-plus": {
+    "firstName": "Ana",
+    "nationality": "ES",
+    "email": "ana@avila-labs.dev",
+    "phones": [
+      {
+        "prefix": "34",
+        "number": "612345678",
+        "type": "MOBILE"
+      }
+    ]
+  },
+  "phone-number-not-digits": {
+    "firstName": "Ana",
+    "nationality": "ES",
+    "email": "ana@avila-labs.dev",
+    "phones": [
+      {
+        "prefix": "+34",
+        "number": "612-345-678",
+        "type": "MOBILE"
+      }
+    ]
+  },
+  "phone-without-type": {
+    "firstName": "Ana",
+    "nationality": "ES",
+    "email": "ana@avila-labs.dev",
+    "phones": [
+      {
+        "prefix": "+34",
+        "number": "612345678"
+      }
+    ]
+  },
+  "eleven-phones": {
+    "firstName": "Ana",
+    "nationality": "ES",
+    "email": "ana@avila-labs.dev",
+    "phones": [
+      {
+        "prefix": "+34",
+        "number": "612345678",
+        "type": "MOBILE"
+      },
+      {
+        "prefix": "+34",
+        "number": "612345678",
+        "type": "MOBILE"
+      },
+      {
+        "prefix": "+34",
+        "number": "612345678",
+        "type": "MOBILE"
+      },
+      {
+        "prefix": "+34",
+        "number": "612345678",
+        "type": "MOBILE"
+      },
+      {
+        "prefix": "+34",
+        "number": "612345678",
+        "type": "MOBILE"
+      },
+      {
+        "prefix": "+34",
+        "number": "612345678",
+        "type": "MOBILE"
+      },
+      {
+        "prefix": "+34",
+        "number": "612345678",
+        "type": "MOBILE"
+      },
+      {
+        "prefix": "+34",
+        "number": "612345678",
+        "type": "MOBILE"
+      },
+      {
+        "prefix": "+34",
+        "number": "612345678",
+        "type": "MOBILE"
+      },
+      {
+        "prefix": "+34",
+        "number": "612345678",
+        "type": "MOBILE"
+      },
+      {
+        "prefix": "+34",
+        "number": "612345678",
+        "type": "MOBILE"
+      }
+    ]
+  },
+  "address-without-street": {
+    "firstName": "Ana",
+    "nationality": "ES",
+    "email": "ana@avila-labs.dev",
+    "addresses": [
+      {
+        "type": "HOME",
+        "apartment": "3B",
+        "city": "Madrid",
+        "state": "Madrid",
+        "postalCode": "28013",
+        "country": "ES"
+      }
+    ]
+  },
+  "address-without-city": {
+    "firstName": "Ana",
+    "nationality": "ES",
+    "email": "ana@avila-labs.dev",
+    "addresses": [
+      {
+        "type": "HOME",
+        "street": "Calle Mayor 1",
+        "apartment": "3B",
+        "state": "Madrid",
+        "postalCode": "28013",
+        "country": "ES"
+      }
+    ]
+  },
+  "address-without-country": {
+    "firstName": "Ana",
+    "nationality": "ES",
+    "email": "ana@avila-labs.dev",
+    "addresses": [
+      {
+        "type": "HOME",
+        "street": "Calle Mayor 1",
+        "apartment": "3B",
+        "city": "Madrid",
+        "state": "Madrid",
+        "postalCode": "28013"
+      }
+    ]
+  }
+}
