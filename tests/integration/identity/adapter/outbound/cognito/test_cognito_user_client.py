@@ -1,7 +1,7 @@
 import pytest
 from pytest_httpserver import HTTPServer
 
-from modulith_core.identity.adapter.outbound.cognito.cognito_user_directory import CognitoUserDirectory
+from modulith_core.identity.adapter.outbound.cognito.cognito_user_client import CognitoUserClient
 from modulith_core.identity.domain.model.errors import UserNotFoundError
 from tests.support.aws import create_cognito_client
 
@@ -10,8 +10,8 @@ pytestmark = pytest.mark.integration
 _ADMIN_GET_USER = {"X-Amz-Target": "AWSCognitoIdentityProviderService.AdminGetUser"}
 
 
-def _directory(httpserver: HTTPServer) -> CognitoUserDirectory:
-    return CognitoUserDirectory(client=create_cognito_client(httpserver.url_for("/")), user_pool_id="eu-west-1_Test")
+def _client(httpserver: HTTPServer) -> CognitoUserClient:
+    return CognitoUserClient(client=create_cognito_client(httpserver.url_for("/")), user_pool_id="eu-west-1_Test")
 
 
 def test_get_email_asks_cognito_for_the_user_and_reads_its_email(httpserver: HTTPServer) -> None:
@@ -26,7 +26,7 @@ def test_get_email_asks_cognito_for_the_user_and_reads_its_email(httpserver: HTT
         }
     )
 
-    email = _directory(httpserver).get_email("ana")
+    email = _client(httpserver).get_email("ana")
 
     assert email == "ana@avila-labs.dev"
     httpserver.check_assertions()
@@ -38,7 +38,7 @@ def test_get_email_of_an_unknown_user_fails(httpserver: HTTPServer) -> None:
     )
 
     with pytest.raises(UserNotFoundError, match=r"^user 'ana' not found in eu-west-1_Test$"):
-        _directory(httpserver).get_email("ana")
+        _client(httpserver).get_email("ana")
 
 
 def test_get_email_of_a_user_without_email_fails(httpserver: HTTPServer) -> None:
@@ -47,4 +47,4 @@ def test_get_email_of_a_user_without_email_fails(httpserver: HTTPServer) -> None
     )
 
     with pytest.raises(UserNotFoundError, match=r"^user 'ana' has no email$"):
-        _directory(httpserver).get_email("ana")
+        _client(httpserver).get_email("ana")

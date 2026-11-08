@@ -16,8 +16,21 @@ class CreatePersonUseCase(CreatePersonPort):
             raise PersonAlreadyExistsError(f"identity {identity_id!r} already has a person")
 
         return self.person_repository.create(
-            identity_id=identity_id,
-            name=create_person_input_value.name,
-            email=create_person_input_value.email,
-            status=PersonStatus.ACTIVE,
+            Person(
+                identity_id=identity_id,
+                first_name=create_person_input_value.first_name,
+                middle_name=create_person_input_value.middle_name,
+                last_name=create_person_input_value.last_name,
+                salutation=create_person_input_value.salutation,
+                birth_date=create_person_input_value.birth_date,
+                gender=create_person_input_value.gender,
+                locale=create_person_input_value.locale,
+                nationality=create_person_input_value.nationality,
+                external_id=create_person_input_value.external_id,
+                email=create_person_input_value.email,
+                travel_docs=create_person_input_value.travel_docs,
+                phones=create_person_input_value.phones,
+                addresses=create_person_input_value.addresses,
+                status=PersonStatus.ACTIVE,
+            )
         )

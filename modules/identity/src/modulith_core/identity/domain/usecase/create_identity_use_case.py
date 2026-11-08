@@ -15,4 +15,4 @@ class CreateIdentityUseCase(CreateIdentityPort):
         if self.identity_repository.find_by_user_id(user_id) is not None:
             raise IdentityAlreadyExistsError(f"user {user_id!r} already has an identity")
 
-        return self.identity_repository.create(user_id=user_id, username=create_identity_input_value.username, status=IdentityStatus.ACTIVE)
+        return self.identity_repository.create(Identity(user_id=user_id, username=create_identity_input_value.username, status=IdentityStatus.ACTIVE))

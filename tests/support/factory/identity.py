@@ -1,3 +1,4 @@
+from dataclasses import replace
 from datetime import UTC, datetime
 
 from modulith_core.identity.domain.model.identity import Identity, IdentityId, IdentityStatus, PersonId, UserId
@@ -28,3 +29,8 @@ def create_identity(
         updated_at=updated_at,
         person_id=person_id,
     )
+
+
+def unsaved(identity: Identity) -> Identity:
+    # The identity as the use case hands it to the repository: without what the repository gives it
+    return replace(identity, identity_id=None, created_at=None, updated_at=None)

@@ -2,14 +2,14 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from modulith_core.identity.domain.model.errors import UserNotFoundError
-from modulith_core.identity.domain.port.outbound.user_directory import UserDirectory
+from modulith_core.identity.domain.port.outbound.user_client import UserClient
 
 if TYPE_CHECKING:
     from mypy_boto3_cognito_idp import CognitoIdentityProviderClient
 
 
 @dataclass(frozen=True)
-class CognitoUserDirectory(UserDirectory):
+class CognitoUserClient(UserClient):
     client: CognitoIdentityProviderClient
     user_pool_id: str
 

@@ -29,21 +29,14 @@ class DynamoDbIdentityRepository(IdentityRepository):
     new_identity_id: Callable[[], IdentityId] = _new_identity_id
     clock: Callable[[], datetime] = _now
 
-    def create(self, *, user_id: UserId, username: str, status: IdentityStatus) -> Identity:
+    def create(self, identity: Identity) -> Identity:
         now = self.clock()
-        identity = Identity(
-            identity_id=self.new_identity_id(),
-            user_id=user_id,
-            username=username,
-            status=status,
-            created_at=now,
-            updated_at=now,
-        )
+        created = replace(identity, identity_id=self.new_identity_id(), created_at=now, updated_at=now)
         try:
-            self.table.put_item(Item=self._to_item(identity), ConditionExpression="attribute_not_exists(providerSubject)")
+            self.table.put_item(Item=self._to_item(created), ConditionExpression="attribute_not_exists(providerSubject)")
         except self.table.meta.client.exceptions.ConditionalCheckFailedException as error:
-            raise IdentityAlreadyExistsError(f"user {user_id!r} already has an identity") from error
-        return identity
+            raise IdentityAlreadyExistsError(f"user {identity.user_id!r} already has an identity") from error
+        return created
 
     def update(self, identity: Identity) -> Identity:
         updated = replace(identity, updated_at=self.clock())
@@ -79,12 +72,12 @@ class DynamoDbIdentityRepository(IdentityRepository):
             "userId": identity.user_id,
             "username": identity.username,
             "status": identity.status.value,
+            "personId": identity.person_id,
             "createdAt": _to_timestamp(identity.created_at),
             "updatedAt": _to_timestamp(identity.updated_at),
         }
-        if identity.person_id is not None:
-            item["personId"] = identity.person_id
-        return item
+        # An identity without a person yet has no personId attribute, not a NULL one
+        return {name: value for name, value in item.items() if value is not None}
 
 
 def _to_identity(item: Mapping[str, Any]) -> Identity:
@@ -100,5 +93,5 @@ def _to_identity(item: Mapping[str, Any]) -> Identity:
     )
 
 
-def _to_timestamp(value: datetime) -> str:
-    return value.astimezone(UTC).isoformat(timespec="milliseconds").replace("+00:00", "Z")
+def _to_timestamp(value: datetime | None) -> str | None:
+    return None if value is None else value.astimezone(UTC).isoformat(timespec="milliseconds").replace("+00:00", "Z")

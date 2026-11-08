@@ -30,14 +30,21 @@ def test_create_person_stores_the_person_under_the_derived_id(persons_table: Tab
     response = create_person_function.handler(load_event("functional", "http_api_v2_create_person"), _CONTEXT)
 
     body = json.loads(response["body"])
+    item = persons_table.get_item(Key={"personId": "01JC5Z8Y6QXD2PHWEXH1FBKA6G"})["Item"]
     assert response["statusCode"] == 201
-    assert (body["personId"], body["identityId"], body["name"], body["email"]) == (
+    assert (body["personId"], body["identityId"], body["firstName"], body["nationality"], body["email"]) == (
         "01JC5Z8Y6QXD2PHWEXH1FBKA6G",
         "01JC5Z8Y6Q7K3M2N1P0R9S8T7V",
-        "Ana Ávila",
+        "Ana",
+        "ES",
         "ana@avila-labs.dev",
     )
-    assert persons_table.get_item(Key={"personId": "01JC5Z8Y6QXD2PHWEXH1FBKA6G"})["Item"]["identityId"] == "01JC5Z8Y6Q7K3M2N1P0R9S8T7V"
+    assert (item["identityId"], item["travelDocs"], item["phones"], item["addresses"]) == (
+        "01JC5Z8Y6Q7K3M2N1P0R9S8T7V",
+        body["travelDocs"],
+        body["phones"],
+        body["addresses"],
+    )
 
 
 @pytest.mark.usefixtures("person_environment")

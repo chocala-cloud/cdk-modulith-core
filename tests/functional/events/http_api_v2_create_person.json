@@ -33,5 +33,5 @@
     "timeEpoch": 1794045600000
   },
   "isBase64Encoded": false,
-  "body": "{\"name\": \"Ana Ávila\", \"email\": \"ana@avila-labs.dev\"}"
+  "body": "{\"firstName\": \"Ana\", \"middleName\": \"María\", \"lastName\": \"Ávila\", \"salutation\": \"MS\", \"birthDate\": \"1990-01-15\", \"gender\": \"FEMALE\", \"locale\": \"es-ES\", \"nationality\": \"ES\", \"externalId\": \"EXT12345\", \"email\": \"ana@avila-labs.dev\", \"travelDocs\": [{\"type\": \"PASSPORT\", \"number\": \"PAA123456\", \"country\": \"ES\", \"expirationDate\": \"2030-12-31\"}], \"phones\": [{\"prefix\": \"+34\", \"number\": \"612345678\", \"type\": \"MOBILE\"}], \"addresses\": [{\"type\": \"HOME\", \"street\": \"Calle Mayor 1\", \"apartment\": \"3B\", \"city\": \"Madrid\", \"state\": \"Madrid\", \"postalCode\": \"28013\", \"country\": \"ES\"}]}"
 }

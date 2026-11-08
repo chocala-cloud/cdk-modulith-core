@@ -1,12 +1,12 @@
 from typing import Protocol
 
-from modulith_core.identity.domain.model.identity import Identity, IdentityId, IdentityStatus, UserId
+from modulith_core.identity.domain.model.identity import Identity, IdentityId, UserId
 
 
 class IdentityRepository(Protocol):
-    def create(self, *, user_id: UserId, username: str, status: IdentityStatus) -> Identity:
-        """Returns the new identity with its generated id and timestamps. Raises IdentityAlreadyExistsError,
-        writing nothing, when the Cognito user already has an identity."""
+    def create(self, identity: Identity) -> Identity:
+        """Returns the identity with what only the repository gives it: its generated id and its timestamps.
+        Raises IdentityAlreadyExistsError, writing nothing, when the Cognito user already has an identity."""
         ...
 
     def update(self, identity: Identity) -> Identity:

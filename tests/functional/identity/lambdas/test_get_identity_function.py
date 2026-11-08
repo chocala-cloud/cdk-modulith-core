@@ -6,10 +6,9 @@ import pytest
 from pytest_httpserver import HTTPServer
 
 from modulith_core.identity.adapter.outbound.dynamodb.dynamodb_identity_repository import DynamoDbIdentityRepository
-from modulith_core.identity.domain.model.identity import IdentityStatus
 from modulith_core.identity.lambdas import get_identity_function
 from tests.support.events import load_event
-from tests.support.factory.identity import TEST_IDENTITY_ID, TEST_USER_ID
+from tests.support.factory.identity import TEST_IDENTITY_ID, create_identity, unsaved
 from tests.support.identity.tables import TEST_USER_POOL_ID
 from tests.support.lambda_context import create_lambda_context
 
@@ -37,7 +36,7 @@ def cognito(monkeypatch: pytest.MonkeyPatch, httpserver: HTTPServer) -> HTTPServ
 @pytest.mark.usefixtures("identity_environment")
 def test_get_identity_answers_with_the_cognito_email(identities_table: Table, cognito: HTTPServer) -> None:
     DynamoDbIdentityRepository(table=identities_table, user_pool_id=TEST_USER_POOL_ID, new_identity_id=lambda: TEST_IDENTITY_ID).create(
-        user_id=TEST_USER_ID, username="ana", status=IdentityStatus.ACTIVE
+        unsaved(create_identity())
     )
     cognito.expect_request(
         "/",

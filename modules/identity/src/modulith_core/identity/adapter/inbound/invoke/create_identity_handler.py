@@ -29,5 +29,5 @@ def handle(event: dict[str, Any], port: CreateIdentityPort) -> dict[str, str | N
     }
 
 
-def _to_timestamp(value: datetime) -> str:
-    return value.astimezone(UTC).isoformat(timespec="milliseconds").replace("+00:00", "Z")
+def _to_timestamp(value: datetime | None) -> str | None:
+    return None if value is None else value.astimezone(UTC).isoformat(timespec="milliseconds").replace("+00:00", "Z")

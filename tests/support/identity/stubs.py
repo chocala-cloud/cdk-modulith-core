@@ -1,13 +1,13 @@
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 from modulith_core.identity.domain.model.errors import IdentityNotFoundError, UserNotFoundError
-from modulith_core.identity.domain.model.identity import Identity, IdentityId, IdentityStatus, UserId
+from modulith_core.identity.domain.model.identity import Identity, IdentityId, UserId
 from modulith_core.identity.domain.port.inbound.create_identity_port import CreateIdentityInputValue, CreateIdentityPort
 from modulith_core.identity.domain.port.inbound.get_identity_port import GetIdentityOutputValue, GetIdentityPort
 from modulith_core.identity.domain.port.inbound.link_person_to_identity_port import LinkPersonToIdentityInputValue, LinkPersonToIdentityPort
 from modulith_core.identity.domain.port.outbound.identity_repository import IdentityRepository
-from modulith_core.identity.domain.port.outbound.user_directory import UserDirectory
-from tests.support.factory.identity import create_identity
+from modulith_core.identity.domain.port.outbound.user_client import UserClient
+from tests.support.factory.identity import TEST_NOW, create_identity
 
 CREATED_IDENTITY_ID = IdentityId("01JC5Z8Y6QNEWNEWNEWNEWNEWN")
 
@@ -15,14 +15,14 @@ CREATED_IDENTITY_ID = IdentityId("01JC5Z8Y6QNEWNEWNEWNEWNEWN")
 @dataclass
 class IdentityRepositoryStub(IdentityRepository):
     stored: list[Identity] = field(default_factory=list)
-    created: list[tuple[UserId, str, IdentityStatus]] = field(default_factory=list)
+    created: list[Identity] = field(default_factory=list)
     updated: list[Identity] = field(default_factory=list)
 
-    def create(self, *, user_id: UserId, username: str, status: IdentityStatus) -> Identity:
-        self.created.append((user_id, username, status))
-        identity = create_identity(identity_id=CREATED_IDENTITY_ID, user_id=user_id, username=username, status=status)
-        self.stored.append(identity)
-        return identity
+    def create(self, identity: Identity) -> Identity:
+        self.created.append(identity)
+        saved = replace(identity, identity_id=CREATED_IDENTITY_ID, created_at=TEST_NOW, updated_at=TEST_NOW)
+        self.stored.append(saved)
+        return saved
 
     def update(self, identity: Identity) -> Identity:
         self.updated.append(identity)
@@ -36,7 +36,7 @@ class IdentityRepositoryStub(IdentityRepository):
 
 
 @dataclass
-class UserDirectoryStub(UserDirectory):
+class UserClientStub(UserClient):
     emails: dict[str, str] = field(default_factory=lambda: {"ana": "ana@avila-labs.dev"})
 
     def get_email(self, username: str) -> str:

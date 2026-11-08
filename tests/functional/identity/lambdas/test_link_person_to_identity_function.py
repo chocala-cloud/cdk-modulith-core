@@ -4,10 +4,9 @@ from typing import TYPE_CHECKING
 import pytest
 
 from modulith_core.identity.adapter.outbound.dynamodb.dynamodb_identity_repository import DynamoDbIdentityRepository
-from modulith_core.identity.domain.model.identity import IdentityStatus
 from modulith_core.identity.lambdas import link_person_to_identity_function
 from tests.support.events import load_event
-from tests.support.factory.identity import TEST_IDENTITY_ID, TEST_USER_ID
+from tests.support.factory.identity import TEST_IDENTITY_ID, create_identity, unsaved
 from tests.support.identity.tables import TEST_USER_POOL_ID
 from tests.support.lambda_context import create_lambda_context
 
@@ -31,7 +30,7 @@ def fresh_wiring() -> Iterator[None]:
 def ana(identities_table: Table) -> None:
     # Only ana is registered: the event's second message, for leo, has no identity
     DynamoDbIdentityRepository(table=identities_table, user_pool_id=TEST_USER_POOL_ID, new_identity_id=lambda: TEST_IDENTITY_ID).create(
-        user_id=TEST_USER_ID, username="ana", status=IdentityStatus.ACTIVE
+        unsaved(create_identity())
     )
 
 

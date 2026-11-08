@@ -15,7 +15,7 @@ logger = Logger()
 def _build_port() -> GetIdentityPort:
     import boto3
 
-    from modulith_core.identity.adapter.outbound.cognito.cognito_user_directory import CognitoUserDirectory
+    from modulith_core.identity.adapter.outbound.cognito.cognito_user_client import CognitoUserClient
     from modulith_core.identity.adapter.outbound.dynamodb.dynamodb_identity_repository import DynamoDbIdentityRepository
     from modulith_core.identity.config.app_config import AppConfig
     from modulith_core.identity.domain.usecase.get_identity_use_case import GetIdentityUseCase
@@ -25,7 +25,7 @@ def _build_port() -> GetIdentityPort:
     cognito = boto3.client("cognito-idp", endpoint_url=config.cognito_endpoint_url)
     return GetIdentityUseCase(
         identity_repository=DynamoDbIdentityRepository(table=table, user_pool_id=config.user_pool_id),
-        user_directory=CognitoUserDirectory(client=cognito, user_pool_id=config.user_pool_id),
+        user_client=CognitoUserClient(client=cognito, user_pool_id=config.user_pool_id),
     )
 
 

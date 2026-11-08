@@ -7,8 +7,8 @@ from ulid import ULID
 
 from modulith_core.identity.adapter.outbound.dynamodb.dynamodb_identity_repository import DynamoDbIdentityRepository
 from modulith_core.identity.domain.model.errors import IdentityAlreadyExistsError, IdentityNotFoundError
-from modulith_core.identity.domain.model.identity import IdentityId, IdentityStatus, UserId
-from tests.support.factory.identity import TEST_IDENTITY_ID, TEST_NOW, TEST_PERSON_ID, TEST_USER_ID, create_identity
+from modulith_core.identity.domain.model.identity import IdentityId, UserId
+from tests.support.factory.identity import TEST_IDENTITY_ID, TEST_NOW, TEST_PERSON_ID, TEST_USER_ID, create_identity, unsaved
 from tests.support.identity.tables import TEST_USER_POOL_ID
 
 if TYPE_CHECKING:
@@ -17,6 +17,7 @@ if TYPE_CHECKING:
 pytestmark = pytest.mark.integration
 
 _LATER = TEST_NOW + timedelta(minutes=5)
+_ANA = unsaved(create_identity())
 
 
 def _repository(table: Table) -> DynamoDbIdentityRepository:
@@ -24,7 +25,7 @@ def _repository(table: Table) -> DynamoDbIdentityRepository:
 
 
 def test_create_writes_the_identity_with_a_generated_id_and_timestamps(identities_table: Table) -> None:
-    identity = _repository(identities_table).create(user_id=TEST_USER_ID, username="ana", status=IdentityStatus.ACTIVE)
+    identity = _repository(identities_table).create(_ANA)
 
     assert identity == create_identity()
     assert identities_table.get_item(Key={"providerSubject": "cognito#eu-west-1_Test#sub-ana"})["Item"] == {
@@ -41,22 +42,23 @@ def test_create_writes_the_identity_with_a_generated_id_and_timestamps(identitie
 def test_create_generates_a_ulid_by_default(identities_table: Table) -> None:
     repository = DynamoDbIdentityRepository(table=identities_table, user_pool_id=TEST_USER_POOL_ID)
 
-    identity = repository.create(user_id=TEST_USER_ID, username="ana", status=IdentityStatus.ACTIVE)
+    identity_id = repository.create(_ANA).identity_id
 
-    assert str(ULID.from_str(identity.identity_id)) == identity.identity_id
+    assert identity_id is not None
+    assert str(ULID.from_str(identity_id)) == identity_id
 
 
 def test_create_refuses_a_user_with_an_identity(identities_table: Table) -> None:
     repository = _repository(identities_table)
-    repository.create(user_id=TEST_USER_ID, username="ana", status=IdentityStatus.ACTIVE)
+    repository.create(_ANA)
 
     with pytest.raises(IdentityAlreadyExistsError, match=r"^user 'sub-ana' already has an identity$"):
-        repository.create(user_id=TEST_USER_ID, username="ana", status=IdentityStatus.ACTIVE)
+        repository.create(_ANA)
 
 
 def test_find_by_user_id_reads_it_back(identities_table: Table) -> None:
     repository = _repository(identities_table)
-    created = repository.create(user_id=TEST_USER_ID, username="ana", status=IdentityStatus.ACTIVE)
+    created = repository.create(_ANA)
 
     assert repository.find_by_user_id(TEST_USER_ID) == created
 
@@ -67,7 +69,7 @@ def test_find_by_user_id_of_an_unknown_user_is_none(identities_table: Table) -> 
 
 def test_find_by_identity_id_uses_the_index(identities_table: Table) -> None:
     repository = _repository(identities_table)
-    created = repository.create(user_id=TEST_USER_ID, username="ana", status=IdentityStatus.ACTIVE)
+    created = repository.create(_ANA)
 
     assert repository.find_by_identity_id(TEST_IDENTITY_ID) == created
 
@@ -77,7 +79,7 @@ def test_find_by_identity_id_of_an_unknown_identity_is_none(identities_table: Ta
 
 
 def test_update_stores_the_person_and_renews_updated_at(identities_table: Table) -> None:
-    created = _repository(identities_table).create(user_id=TEST_USER_ID, username="ana", status=IdentityStatus.ACTIVE)
+    created = _repository(identities_table).create(_ANA)
     later = DynamoDbIdentityRepository(table=identities_table, user_pool_id=TEST_USER_POOL_ID, clock=lambda: _LATER)
 
     updated = later.update(replace(created, person_id=TEST_PERSON_ID))
