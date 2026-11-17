@@ -143,6 +143,8 @@ class IdentityStack(Stack):
             string_value=get_identity_function.function_arn,
         )
 
+        self.functions: tuple[Function, ...] = (create_identity_function, get_identity_function, link_person_to_identity_function)
+
         Tags.of(self).add("Project", "cdk-modulith-core")
         Tags.of(self).add("Environment", environment_config.env)
         Tags.of(self).add("ManagedBy", "cdk")

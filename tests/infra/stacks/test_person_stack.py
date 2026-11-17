@@ -36,11 +36,11 @@ _BUS_ARN = {"Ref": "SsmParameterValueavilalabsdevelopmentcdkplatforminfraeventsb
 _DEAD_LETTER_QUEUE_ARN = {"Fn::GetAtt": ["PersonEventsDeadLetterQueue01901C3D", "Arn"]}
 
 
-def _synth(config: EnvironmentConfig, code_path: Path) -> Template:
+def _build(config: EnvironmentConfig, code_path: Path) -> PersonStack:
     app = create_app()
     env = Environment(account=TEST_ACCOUNT, region=config.region)
     data = PersonDataStack(app, f"ModulithCorePersonData-{config.env_slug}", environment_config=config, env=env)
-    stack = PersonStack(
+    return PersonStack(
         app,
         f"ModulithCorePerson-{config.env_slug}",
         environment_config=config,
@@ -48,7 +48,10 @@ def _synth(config: EnvironmentConfig, code_path: Path) -> Template:
         code_path=code_path,
         persons_table=data.persons_table,
     )
-    return Template.from_stack(stack)
+
+
+def _synth(config: EnvironmentConfig, code_path: Path) -> Template:
+    return Template.from_stack(_build(config, code_path))
 
 
 def _resource(template: Template, resource_type: str, logical_id: str) -> Mapping[str, Any]:
@@ -242,6 +245,14 @@ def test_resources_are_tagged(dev: Template, resource_type: str, tags: object) -
     assert resources, f"no {resource_type} in the template: the tag check would be vacuous"
 
     assert [resource["Properties"]["Tags"] for resource in resources.values()] == [tags] * len(resources)
+
+
+def test_exposes_every_function_to_the_dashboard(tmp_path: Path) -> None:
+    stack = _build(create_config(), tmp_path)
+    functions = Template.from_stack(stack).find_resources("AWS::Lambda::Function")
+    assert functions, "no function in the template: the check would be vacuous"
+
+    assert {stack.resolve(function.function_name)["Ref"] for function in stack.functions} == set(functions)
 
 
 def test_logical_ids_never_change(dev: Template) -> None:
