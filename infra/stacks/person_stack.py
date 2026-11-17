@@ -64,6 +64,8 @@ class PersonStack(Stack):
 
         self._add_person_events_pipe(environment_config, persons_table)
 
+        self.functions: tuple[Function, ...] = (create_person_function,)
+
         Tags.of(self).add("Project", "cdk-modulith-core")
         Tags.of(self).add("Environment", environment_config.env)
         Tags.of(self).add("ManagedBy", "cdk")

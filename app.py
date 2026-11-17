@@ -3,6 +3,7 @@ from pathlib import Path
 from aws_cdk import App, Environment
 
 from infra.config.environments import environments
+from infra.stacks.cloudwatch_stack import CloudWatchStack
 from infra.stacks.identity_data_stack import IdentityDataStack
 from infra.stacks.identity_stack import IdentityStack
 from infra.stacks.person_data_stack import PersonDataStack
@@ -23,7 +24,7 @@ def build_app(dist: Path = DIST) -> App:
             termination_protection=config.termination_protection,
             description=f"Modulith Core Identity Data Stack ({config.env})",
         )
-        IdentityStack(
+        identity_stack = IdentityStack(
             app,
             f"ModulithCoreIdentity-{config.env_slug}",
             environment_config=config,
@@ -41,7 +42,7 @@ def build_app(dist: Path = DIST) -> App:
             termination_protection=config.termination_protection,
             description=f"Modulith Core Person Data Stack ({config.env})",
         )
-        PersonStack(
+        person_stack = PersonStack(
             app,
             f"ModulithCorePerson-{config.env_slug}",
             environment_config=config,
@@ -50,6 +51,15 @@ def build_app(dist: Path = DIST) -> App:
             persons_table=person_data_stack.persons_table,
             termination_protection=config.termination_protection,
             description=f"Modulith Core Person Stack ({config.env})",
+        )
+        CloudWatchStack(
+            app,
+            f"ModulithCoreCloudWatch-{config.env_slug}",
+            environment_config=config,
+            env=env,
+            functions=(*identity_stack.functions, *person_stack.functions),
+            termination_protection=config.termination_protection,
+            description=f"Modulith Core CloudWatch Stack ({config.env})",
         )
 
     return app

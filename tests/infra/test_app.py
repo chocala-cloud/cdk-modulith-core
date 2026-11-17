@@ -16,6 +16,8 @@ def test_app_creates_every_stack_for_every_environment(tmp_path: Path) -> None:
     stacks = [child for child in app.node.children if isinstance(child, Stack)]
 
     assert sorted((stack.stack_name, stack.account, stack.region, stack.termination_protection) for stack in stacks) == [
+        ("ModulithCoreCloudWatch-development", "068889454979", "eu-west-1", False),
+        ("ModulithCoreCloudWatch-production", "792289066708", "eu-west-1", True),
         ("ModulithCoreIdentity-development", "068889454979", "eu-west-1", False),
         ("ModulithCoreIdentity-production", "792289066708", "eu-west-1", True),
         ("ModulithCoreIdentityData-development", "068889454979", "eu-west-1", False),
