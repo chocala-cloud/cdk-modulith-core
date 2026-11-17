@@ -4,6 +4,7 @@ from aws_cdk import App, Environment
 
 from infra.config.environments import environments
 from infra.stacks.cloudwatch_stack import CloudWatchStack
+from infra.stacks.github_access_stack import GithubAccessStack
 from infra.stacks.identity_data_stack import IdentityDataStack
 from infra.stacks.identity_stack import IdentityStack
 from infra.stacks.person_data_stack import PersonDataStack
@@ -60,6 +61,15 @@ def build_app(dist: Path = DIST) -> App:
             functions=(*identity_stack.functions, *person_stack.functions),
             termination_protection=config.termination_protection,
             description=f"Modulith Core CloudWatch Stack ({config.env})",
+        )
+        # Outside the ModulithCore* selector: CI must never deploy the roles it runs as
+        GithubAccessStack(
+            app,
+            f"GithubAccessModulithCore-{config.env_slug}",
+            environment_config=config,
+            env=env,
+            termination_protection=config.termination_protection,
+            description=f"GitHub access ({config.env}): Actions deploy and diff roles",
         )
 
     return app

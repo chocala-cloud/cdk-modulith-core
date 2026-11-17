@@ -9,6 +9,9 @@ paths:
 - Each module has two stacks per environment: `ModulithCore<Module>Data-<env-slug>` holds its stateful
   resources (tables); `ModulithCore<Module>-<env-slug>` holds the rest (Lambdas, queues, rules, pipes,
   the SSM parameters of its functions). A failure in the second never touches the first.
+- `GithubAccessModulithCore-<env-slug>` holds the GitHub Actions OIDC roles (`Module`: `github-access`):
+  outside the `ModulithCore*` selector so CI never deploys the roles it runs as; deployed locally with
+  `make deploy-github-stack-*`.
 - Tables are `TableV2`, on demand, with `RemovalPolicy.RETAIN`, deletion protection and point-in-time
   recovery in every environment.
 - Every stack tags itself with `Project` (`cdk-modulith-core`), `Environment` (`environment_config.env`:
