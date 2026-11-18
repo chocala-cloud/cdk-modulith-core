@@ -18,6 +18,8 @@ _ROOT = Path(__file__).resolve().parents[2]
 _DIST = _ROOT / "dist"
 _LAMBDA_IMAGE = "public.ecr.aws/lambda/python:3.14"
 _MODULES = ["identity", "person"]
+# A cold start under QEMU (CI runs the arm64 image on x86) takes far longer than on arm64
+_INVOKE_TIMEOUT_SECONDS = 120
 # The runtime drops AWS_REGION passed with --env; boto3 reads AWS_DEFAULT_REGION
 _AWS_ENVIRONMENT = {"AWS_DEFAULT_REGION": "eu-west-1", "AWS_ACCESS_KEY_ID": "test", "AWS_SECRET_ACCESS_KEY": "test"}
 
@@ -43,17 +45,23 @@ def _free_port() -> int:
     return port
 
 
-def _invoke(url: str, event: Mapping[str, Any]) -> dict[str, Any]:
+def _wait_until_listening(base_url: str) -> None:
     deadline = time.monotonic() + 30
     while True:
         try:
-            response: dict[str, Any] = httpx.post(url, json=event, timeout=10).json()
+            httpx.get(f"{base_url}/", timeout=5)
         except httpx.TransportError:
             if time.monotonic() > deadline:
                 raise
             time.sleep(0.5)
         else:
-            return response
+            return
+
+
+def _invoke(url: str, event: Mapping[str, Any]) -> dict[str, Any]:
+    # Never retry: the emulator panics on a second invoke while the first is still running
+    response: dict[str, Any] = httpx.post(url, json=event, timeout=_INVOKE_TIMEOUT_SECONDS).json()
+    return response
 
 
 def _python_files(root: Path) -> set[Path]:
@@ -91,8 +99,12 @@ def _start_runtime(module: str, handler: str, environment: Mapping[str, str]) ->
         text=True,
         check=True,
     ).stdout.strip()
-    yield f"http://127.0.0.1:{port}/2015-03-31/functions/function/invocations"
-    subprocess.run([docker, "rm", "--force", container], capture_output=True, check=False)
+    base_url = f"http://127.0.0.1:{port}"
+    try:
+        _wait_until_listening(base_url)
+        yield f"{base_url}/2015-03-31/functions/function/invocations"
+    finally:
+        subprocess.run([docker, "rm", "--force", container], capture_output=True, check=False)
 
 
 @pytest.fixture
