@@ -2,10 +2,6 @@ class IdentityAlreadyExistsError(Exception):
     pass
 
 
-class IdentityAlreadyLinkedError(Exception):
-    pass
-
-
 class IdentityNotFoundError(Exception):
     pass
 

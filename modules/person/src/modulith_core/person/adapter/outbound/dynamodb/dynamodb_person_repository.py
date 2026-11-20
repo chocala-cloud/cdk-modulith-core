@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING, Any
 
 from ulid import ULID
 
-from modulith_core.person.domain.model.errors import PersonAlreadyExistsError, PersonIdCollisionError
+from modulith_core.person.domain.model.errors import PersonIdCollisionError
 from modulith_core.person.domain.model.person import (
     Address,
     AddressType,
@@ -41,22 +41,20 @@ class DynamoDbPersonRepository(PersonRepository):
         created = replace(person, person_id=_to_person_id(person.identity_id), created_at=now, updated_at=now)
         try:
             self.table.put_item(Item=_to_item(created), ConditionExpression="attribute_not_exists(personId)")
-        except self.table.meta.client.exceptions.ConditionalCheckFailedException as error:
-            raise PersonAlreadyExistsError(f"identity {person.identity_id!r} already has a person") from error
+        except self.table.meta.client.exceptions.ConditionalCheckFailedException:
+            return self._find_existing(person.identity_id)
         return created
 
-    def find_by_identity_id(self, identity_id: IdentityId) -> Person | None:
+    def _find_existing(self, identity_id: IdentityId) -> Person:
         person_id = _to_person_id(identity_id)
-        item = self.table.get_item(Key={"personId": person_id}, ConsistentRead=True).get("Item")
-        if item is None:
-            return None
+        item = self.table.get_item(Key={"personId": person_id}, ConsistentRead=True)["Item"]
         if item["identityId"] != identity_id:
             raise PersonIdCollisionError(f"person {person_id!r} of identity {identity_id!r} belongs to identity {item['identityId']!r}")
         return _to_person(item)
 
 
 def _to_person_id(identity_id: IdentityId) -> PersonId:
-    # One identity can only ever produce one person id: the key itself enforces "one person per identity"
+    # Must stay identical to cdk-bff-subscriptions' to_person_id: any other derivation points the session at another person
     timestamp = ULID.from_str(identity_id).bytes[:6]
     randomness = hashlib.sha256(f"person:{identity_id}".encode()).digest()[:10]
     return PersonId(str(ULID.from_bytes(timestamp + randomness)))

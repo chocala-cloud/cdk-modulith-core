@@ -13,14 +13,13 @@ from testcontainers.core.wait_strategies import LogMessageWaitStrategy
 
 from infra.stacks.identity_data_stack import IdentityDataStack
 from infra.stacks.person_data_stack import PersonDataStack
-from tests.support.aws import create_dynamodb_client, create_dynamodb_resource, create_dynamodb_streams_client
+from tests.support.aws import create_dynamodb_client, create_dynamodb_resource
 from tests.support.cdk_app import create_app
 from tests.support.factory.config import TEST_ACCOUNT, create_config
 
 if TYPE_CHECKING:
     from mypy_boto3_dynamodb import DynamoDBServiceResource
     from mypy_boto3_dynamodb.service_resource import Table
-    from mypy_boto3_dynamodbstreams import DynamoDBStreamsClient
 
 TableName = Literal["identities", "persons"]
 
@@ -69,40 +68,6 @@ class DynamoDbLocal:
         except Exception as error:
             error.add_note(f"while loading {path}")
             raise
-
-    def open_stream(self, name: TableName) -> TableStream:
-        stream = TableStream(create_dynamodb_streams_client(self.endpoint), self.table(name).latest_stream_arn)
-        stream.read_records()
-        return stream
-
-
-class TableStream:
-    # Never a LATEST iterator: on a shard without records, DynamoDB Local answers TrimmedDataAccessException once another table writes
-    def __init__(self, client: DynamoDBStreamsClient, stream_arn: str) -> None:
-        self._client = client
-        self._stream_arn = stream_arn
-        self._last_sequence_number: str | None = None
-
-    def read_records(self) -> list[dict[str, Any]]:
-        records: list[dict[str, Any]] = []
-        shard_iterator = self._get_shard_iterator()
-        while True:
-            response = self._client.get_records(ShardIterator=shard_iterator)
-            if not response["Records"]:
-                break
-            records.extend(dict(record) for record in response["Records"])
-            shard_iterator = response["NextShardIterator"]
-        if records:
-            self._last_sequence_number = records[-1]["dynamodb"]["SequenceNumber"]
-        return records
-
-    def _get_shard_iterator(self) -> str:
-        shard_id = self._client.describe_stream(StreamArn=self._stream_arn)["StreamDescription"]["Shards"][-1]["ShardId"]
-        if self._last_sequence_number is None:
-            return self._client.get_shard_iterator(StreamArn=self._stream_arn, ShardId=shard_id, ShardIteratorType="TRIM_HORIZON")["ShardIterator"]
-        return self._client.get_shard_iterator(
-            StreamArn=self._stream_arn, ShardId=shard_id, ShardIteratorType="AFTER_SEQUENCE_NUMBER", SequenceNumber=self._last_sequence_number
-        )["ShardIterator"]
 
 
 class WireMock:

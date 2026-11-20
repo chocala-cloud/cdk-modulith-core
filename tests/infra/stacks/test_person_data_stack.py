@@ -39,12 +39,12 @@ def test_owns_one_table_and_no_parameter(dev: Template) -> None:
     dev.resource_count_is("AWS::SSM::Parameter", 0)
 
 
-def test_persons_table_is_keyed_by_person_id_and_streams_new_images(dev: Template) -> None:
+def test_persons_table_is_keyed_by_person_id_without_a_stream(dev: Template) -> None:
     properties = _table(dev)["Properties"]
 
     assert properties["KeySchema"] == [{"AttributeName": "personId", "KeyType": "HASH"}]
     assert properties["AttributeDefinitions"] == [{"AttributeName": "personId", "AttributeType": "S"}]
-    assert properties["StreamSpecification"] == {"StreamViewType": "NEW_IMAGE"}
+    assert "StreamSpecification" not in properties
     assert properties["BillingMode"] == "PAY_PER_REQUEST"
     assert "GlobalSecondaryIndexes" not in properties
     assert "TimeToLiveSpecification" not in properties

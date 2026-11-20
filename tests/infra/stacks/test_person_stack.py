@@ -4,9 +4,8 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from aws_cdk import Environment, Stack
+from aws_cdk import Environment
 from aws_cdk.assertions import Template
-from aws_cdk.aws_dynamodb import TableV2
 
 from infra.config.environment import EnvironmentConfig
 from infra.stacks.person_data_stack import PersonDataStack
@@ -22,7 +21,6 @@ _TAG_LIST = [
     {"Key": "Module", "Value": "person"},
     {"Key": "Project", "Value": "cdk-modulith-core"},
 ]
-_TAG_MAP = {"Environment": "DEVELOPMENT", "ManagedBy": "cdk", "Module": "person", "Project": "cdk-modulith-core"}
 
 
 def _data_output(output_name: str) -> dict[str, Any]:
@@ -31,14 +29,11 @@ def _data_output(output_name: str) -> dict[str, Any]:
 
 _TABLE_ARN = _data_output("PublishOutputFnGetAttPersonsTable4C33BA26Arn619E8815")
 _TABLE_NAME = _data_output("PublishOutputRefPersonsTable4C33BA26A9C8A979")
-_STREAM_ARN = _data_output("PublishOutputFnGetAttPersonsTable4C33BA26StreamArn13AFC611")
-_BUS_ARN = {"Ref": "SsmParameterValueavilalabsdevelopmentcdkplatforminfraeventsbusarnC96584B6F00A464EAD1953AFF4B05118Parameter"}
 _WEB_API_ID = {"Ref": "SsmParameterValueavilalabsdevelopmentcdkbffsubscriptionswebapiapiidC96584B6F00A464EAD1953AFF4B05118Parameter"}
 _SESSION_AUTHORIZER_ID = {
     "Ref": "SsmParameterValueavilalabsdevelopmentcdkbffsubscriptionswebapisessionauthorizeridC96584B6F00A464EAD1953AFF4B05118Parameter"
 }
 _CREATE_PERSON_FUNCTION_ARN = {"Fn::GetAtt": ["CreatePersonFunctionF50B44AE", "Arn"]}
-_DEAD_LETTER_QUEUE_ARN = {"Fn::GetAtt": ["PersonEventsDeadLetterQueue01901C3D", "Arn"]}
 
 
 def _build(config: EnvironmentConfig, code_path: Path) -> PersonStack:
@@ -80,24 +75,14 @@ def prod(tmp_path: Path) -> Template:
     return _synth(create_config(env="PRODUCTION"), tmp_path)
 
 
-def test_a_persons_table_without_a_stream_is_refused(tmp_path: Path) -> None:
-    app = create_app()
-    config = create_config()
-    env = Environment(account=TEST_ACCOUNT, region=config.region)
-    table = TableV2.from_table_name(Stack(app, "Tables", env=env), "PersonsTable", "persons")
-
-    with pytest.raises(ValueError, match=r"^the persons table must stream its changes"):
-        PersonStack(app, "ModulithCorePerson-development", environment_config=config, env=env, code_path=tmp_path, persons_table=table)
-
-
-def test_owns_the_function_the_pipe_and_the_route(dev: Template) -> None:
+def test_owns_the_function_and_the_route_and_no_pipe(dev: Template) -> None:
     dev.resource_count_is("AWS::Lambda::Function", 1)
-    dev.resource_count_is("AWS::IAM::Role", 2)
-    dev.resource_count_is("AWS::IAM::Policy", 2)
+    dev.resource_count_is("AWS::IAM::Role", 1)
+    dev.resource_count_is("AWS::IAM::Policy", 1)
     dev.resource_count_is("AWS::Logs::LogGroup", 1)
-    dev.resource_count_is("AWS::SQS::Queue", 1)
-    dev.resource_count_is("AWS::SQS::QueuePolicy", 1)
-    dev.resource_count_is("AWS::Pipes::Pipe", 1)
+    dev.resource_count_is("AWS::SQS::Queue", 0)
+    dev.resource_count_is("AWS::SQS::QueuePolicy", 0)
+    dev.resource_count_is("AWS::Pipes::Pipe", 0)
     dev.resource_count_is("AWS::ApiGatewayV2::Route", 1)
     dev.resource_count_is("AWS::ApiGatewayV2::Integration", 1)
     dev.resource_count_is("AWS::Lambda::Permission", 1)
@@ -141,80 +126,6 @@ def test_create_person_can_only_read_and_write_persons(dev: Template) -> None:
     assert policy["Roles"] == [{"Ref": "CreatePersonFunctionServiceRole00766BC1"}]
 
 
-def test_pipe_role_reads_the_stream_and_puts_events_on_the_bus(dev: Template) -> None:
-    role = _resource(dev, "AWS::IAM::Role", "PersonEventsPipeRole604CAC40")["Properties"]
-    policy = _resource(dev, "AWS::IAM::Policy", "PersonEventsPipeRoleDefaultPolicy1B0C539A")["Properties"]
-
-    assert role["AssumeRolePolicyDocument"]["Statement"][0]["Principal"] == {"Service": "pipes.amazonaws.com"}
-    assert policy["Roles"] == [{"Ref": "PersonEventsPipeRole604CAC40"}]
-    assert policy["PolicyDocument"]["Statement"] == [
-        {"Action": ["dynamodb:DescribeStream", "dynamodb:GetRecords", "dynamodb:GetShardIterator"], "Effect": "Allow", "Resource": _STREAM_ARN},
-        # The only wildcard allowed: ListStreams takes no resource
-        {"Action": "dynamodb:ListStreams", "Effect": "Allow", "Resource": "*"},
-        {"Action": "sqs:SendMessage", "Effect": "Allow", "Resource": _DEAD_LETTER_QUEUE_ARN},
-        {"Action": "events:PutEvents", "Effect": "Allow", "Resource": _BUS_ARN},
-    ]
-
-
-def test_pipe_waits_for_its_role_and_policy(dev: Template) -> None:
-    # Pipes checks its source access on creation: without the policy in place the pipe ends CREATE_FAILED
-    pipe = _resource(dev, "AWS::Pipes::Pipe", "PersonEventsPipe")
-
-    assert set(pipe.get("DependsOn", [])) >= {"PersonEventsPipeRole604CAC40", "PersonEventsPipeRoleDefaultPolicy1B0C539A"}
-
-
-def test_only_the_person_events_pipe_can_assume_its_role(dev: Template) -> None:
-    role = _resource(dev, "AWS::IAM::Role", "PersonEventsPipeRole604CAC40")["Properties"]
-
-    assert role["AssumeRolePolicyDocument"]["Statement"] == [
-        {
-            "Action": "sts:AssumeRole",
-            "Condition": {
-                "StringEquals": {"aws:SourceAccount": "111111111111"},
-                "ArnLike": {"aws:SourceArn": "arn:aws:pipes:eu-west-1:111111111111:pipe/modulith-core-person-events-development"},
-            },
-            "Effect": "Allow",
-            "Principal": {"Service": "pipes.amazonaws.com"},
-        }
-    ]
-
-
-def test_pipe_emits_person_created_from_inserts_on_the_platform_bus(dev: Template) -> None:
-    pipe = _resource(dev, "AWS::Pipes::Pipe", "PersonEventsPipe")["Properties"]
-
-    assert pipe["Name"] == "modulith-core-person-events-development"
-    assert pipe["RoleArn"] == {"Fn::GetAtt": ["PersonEventsPipeRole604CAC40", "Arn"]}
-    assert pipe["Source"] == _STREAM_ARN
-    assert pipe["SourceParameters"]["FilterCriteria"] == {"Filters": [{"Pattern": '{"eventName": ["INSERT"]}'}]}
-    assert pipe["Target"] == _BUS_ARN
-    assert pipe["TargetParameters"] == {
-        "EventBridgeEventBusParameters": {"DetailType": "person.created", "Source": "modulith-core.person"},
-        "InputTemplate": '{"personId": "<$.dynamodb.NewImage.personId.S>", "identityId": "<$.dynamodb.NewImage.identityId.S>"}',
-    }
-
-
-def test_pipe_sends_failed_batches_to_its_dead_letter_queue(dev: Template) -> None:
-    pipe = _resource(dev, "AWS::Pipes::Pipe", "PersonEventsPipe")["Properties"]
-    dead_letter_queue = _resource(dev, "AWS::SQS::Queue", "PersonEventsDeadLetterQueue01901C3D")["Properties"]
-
-    assert pipe["SourceParameters"]["DynamoDBStreamParameters"] == {
-        "BatchSize": 10,
-        "DeadLetterConfig": {"Arn": _DEAD_LETTER_QUEUE_ARN},
-        "MaximumRetryAttempts": 10,
-        "StartingPosition": "LATEST",
-    }
-    assert dead_letter_queue["QueueName"] == "modulith-core-person-events-dlq-development"
-    assert dead_letter_queue["MessageRetentionPeriod"] == 1209600
-    assert dead_letter_queue["SqsManagedSseEnabled"] is True
-
-
-def test_dead_letter_queue_refuses_insecure_transport(dev: Template) -> None:
-    statements = _resource(dev, "AWS::SQS::QueuePolicy", "PersonEventsDeadLetterQueuePolicyD8472CF7")["Properties"]["PolicyDocument"]["Statement"]
-
-    assert statements[0]["Effect"] == "Deny"
-    assert statements[0]["Condition"] == {"Bool": {"aws:SecureTransport": "false"}}
-
-
 def test_create_person_route_sits_behind_the_session_authorizer(dev: Template) -> None:
     route = _resource(dev, "AWS::ApiGatewayV2::Route", "CreatePersonRouteDE15B8AA")["Properties"]
 
@@ -256,9 +167,8 @@ def test_only_the_web_api_people_path_can_invoke_create_person(dev: Template) ->
     }
 
 
-def test_reads_the_bus_and_the_web_api_from_ssm(dev: Template) -> None:
+def test_reads_the_web_api_from_ssm(dev: Template) -> None:
     assert _parameter_defaults(dev) == {
-        "/avila-labs/development/cdk-platform-infra/events/bus-arn",
         "/avila-labs/development/cdk-bff-subscriptions/web-api/api-id",
         "/avila-labs/development/cdk-bff-subscriptions/web-api/session-authorizer-id",
     }
@@ -266,7 +176,6 @@ def test_reads_the_bus_and_the_web_api_from_ssm(dev: Template) -> None:
 
 def test_production_reads_its_own_parameters(prod: Template) -> None:
     assert _parameter_defaults(prod) == {
-        "/avila-labs/production/cdk-platform-infra/events/bus-arn",
         "/avila-labs/production/cdk-bff-subscriptions/web-api/api-id",
         "/avila-labs/production/cdk-bff-subscriptions/web-api/session-authorizer-id",
     }
@@ -287,10 +196,8 @@ def test_every_handler_resolves_to_a_function(dev: Template) -> None:
         ("AWS::Lambda::Function", _TAG_LIST),
         ("AWS::IAM::Role", _TAG_LIST),
         ("AWS::Logs::LogGroup", _TAG_LIST),
-        ("AWS::SQS::Queue", _TAG_LIST),
-        ("AWS::Pipes::Pipe", _TAG_MAP),
     ],
-    ids=["function", "role", "log-group", "queue", "pipe"],
+    ids=["function", "role", "log-group"],
 )
 def test_resources_are_tagged(dev: Template, resource_type: str, tags: object) -> None:
     resources = dev.find_resources(resource_type)
@@ -316,10 +223,5 @@ def test_logical_ids_never_change(dev: Template) -> None:
         "CreatePersonRouteCreatePersonIntegration738C4D51",
         "CreatePersonRouteCreatePersonIntegrationPermission4281CBD0",
         "CreatePersonRouteDE15B8AA",
-        "PersonEventsDeadLetterQueue01901C3D",
-        "PersonEventsDeadLetterQueuePolicyD8472CF7",
-        "PersonEventsPipe",
-        "PersonEventsPipeRole604CAC40",
-        "PersonEventsPipeRoleDefaultPolicy1B0C539A",
         "PersonLambdaLogGroup97CBA32F",
     }

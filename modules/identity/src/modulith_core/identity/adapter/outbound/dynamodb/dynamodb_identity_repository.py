@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING, Any
 from boto3.dynamodb.conditions import Key
 from ulid import ULID
 
-from modulith_core.identity.domain.model.errors import IdentityAlreadyExistsError, IdentityNotFoundError
+from modulith_core.identity.domain.model.errors import IdentityAlreadyExistsError
 from modulith_core.identity.domain.model.identity import Identity, IdentityId, IdentityStatus, PersonId, UserId
 from modulith_core.identity.domain.port.outbound.identity_repository import IdentityRepository
 
@@ -37,14 +37,6 @@ class DynamoDbIdentityRepository(IdentityRepository):
         except self.table.meta.client.exceptions.ConditionalCheckFailedException as error:
             raise IdentityAlreadyExistsError(f"user {identity.user_id!r} already has an identity") from error
         return created
-
-    def update(self, identity: Identity) -> Identity:
-        updated = replace(identity, updated_at=self.clock())
-        try:
-            self.table.put_item(Item=self._to_item(updated), ConditionExpression="attribute_exists(providerSubject)")
-        except self.table.meta.client.exceptions.ConditionalCheckFailedException as error:
-            raise IdentityNotFoundError(f"no identity {identity.identity_id!r}") from error
-        return updated
 
     def find_by_user_id(self, user_id: UserId) -> Identity | None:
         return self._get(self._to_provider_subject(user_id))

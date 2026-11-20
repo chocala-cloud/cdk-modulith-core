@@ -21,7 +21,6 @@ pytestmark = pytest.mark.infra
 _DASHBOARD = "LambdaDashboard37109804"
 _CREATE_IDENTITY = "<ModulithCoreIdentity-development:eu-west-1:PublishOutputRefCreateIdentityFunction577A0C34556757F3>"
 _GET_IDENTITY = "<ModulithCoreIdentity-development:eu-west-1:PublishOutputRefGetIdentityFunction072F42AE1E7C29EA>"
-_LINK_PERSON_TO_IDENTITY = "<ModulithCoreIdentity-development:eu-west-1:PublishOutputRefLinkPersonToIdentityFunctionE56AC5F07B6CA347>"
 _CREATE_PERSON = "<ModulithCorePerson-development:eu-west-1:PublishOutputRefCreatePersonFunctionF50B44AEE36399A1>"
 
 
@@ -139,8 +138,7 @@ def test_dashboard_draws_errors_duration_invocations_and_concurrency_of_every_fu
     assert widgets == [
         *_build_row(_CREATE_IDENTITY, 0),
         *_build_row(_GET_IDENTITY, 7),
-        *_build_row(_LINK_PERSON_TO_IDENTITY, 14),
-        *_build_row(_CREATE_PERSON, 21),
+        *_build_row(_CREATE_PERSON, 14),
     ]
 
 

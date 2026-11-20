@@ -2,7 +2,7 @@ import json
 from pathlib import Path
 
 import pytest
-from aws_lambda_powertools.utilities.parser.models import APIGatewayProxyEventV2Model, SqsModel
+from aws_lambda_powertools.utilities.parser.models import APIGatewayProxyEventV2Model
 from pydantic import BaseModel, ValidationError
 
 from modulith_core.identity.adapter.inbound.invoke.create_identity_handler import CreateIdentityRequest
@@ -12,7 +12,6 @@ pytestmark = pytest.mark.integration
 _TESTS = Path(__file__).resolve().parents[1]
 _MODELS: dict[str, type[BaseModel]] = {
     "http_api_v2": APIGatewayProxyEventV2Model,
-    "sqs": SqsModel,
     "invoke_create_identity": CreateIdentityRequest,
 }
 _INVALID_ON_PURPOSE = {"invoke_create_identity_without_username.json": r"username"}

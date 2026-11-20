@@ -1,4 +1,3 @@
-import json
 from pathlib import Path
 from typing import Any
 
@@ -6,11 +5,9 @@ from aws_cdk import Duration, RemovalPolicy, Stack, Tags
 from aws_cdk.aws_apigatewayv2 import HttpApi, HttpAuthorizer, HttpMethod, HttpRouteKey
 from aws_cdk.aws_apigatewayv2_integrations import HttpLambdaIntegration
 from aws_cdk.aws_dynamodb import ITableV2
-from aws_cdk.aws_iam import PolicyStatement, Role, ServicePrincipal
+from aws_cdk.aws_iam import PolicyStatement
 from aws_cdk.aws_lambda import Architecture, Code, Function, LoggingFormat, Runtime
 from aws_cdk.aws_logs import LogGroup, RetentionDays
-from aws_cdk.aws_pipes import CfnPipe
-from aws_cdk.aws_sqs import Queue, QueueEncryption
 from aws_cdk.aws_ssm import StringParameter
 from constructs import Construct
 
@@ -60,8 +57,6 @@ class PersonStack(Stack):
 
         self._add_web_api_routes(environment_config, create_person_function)
 
-        self._add_person_events_pipe(environment_config, persons_table)
-
         self.functions: tuple[Function, ...] = (create_person_function,)
 
         Tags.of(self).add("Project", "cdk-modulith-core")
@@ -88,65 +83,3 @@ class PersonStack(Stack):
             integration=HttpLambdaIntegration("CreatePersonIntegration", create_person_function),
             authorizer=session_authorizer,
         )
-
-    def _add_person_events_pipe(self, environment_config: EnvironmentConfig, persons_table: ITableV2) -> None:
-        slug = environment_config.env_slug
-        bus_arn = StringParameter.value_for_string_parameter(self, f"/avila-labs/{slug}/cdk-platform-infra/events/bus-arn")
-        stream_arn = persons_table.table_stream_arn
-        if stream_arn is None:
-            raise ValueError("the persons table must stream its changes: person.created is read from its stream")
-
-        dead_letter_queue = Queue(
-            self,
-            "PersonEventsDeadLetterQueue",
-            queue_name=f"modulith-core-person-events-dlq-{slug}",
-            retention_period=Duration.days(14),
-            encryption=QueueEncryption.SQS_MANAGED,
-            enforce_ssl=True,
-        )
-        pipe_name = f"modulith-core-person-events-{slug}"
-        role = Role(
-            self,
-            "PersonEventsPipeRole",
-            assumed_by=ServicePrincipal(
-                "pipes.amazonaws.com",
-                conditions={
-                    "StringEquals": {"aws:SourceAccount": self.account},
-                    "ArnLike": {"aws:SourceArn": f"arn:{self.partition}:pipes:{self.region}:{self.account}:pipe/{pipe_name}"},
-                },
-            ),
-        )
-        role.add_to_policy(
-            PolicyStatement(actions=["dynamodb:DescribeStream", "dynamodb:GetRecords", "dynamodb:GetShardIterator"], resources=[stream_arn])
-        )
-        # ListStreams has no resource-level permission: "*" is the only accepted value
-        role.add_to_policy(PolicyStatement(actions=["dynamodb:ListStreams"], resources=["*"]))
-        role.add_to_policy(PolicyStatement(actions=["sqs:SendMessage"], resources=[dead_letter_queue.queue_arn]))
-        role.add_to_policy(PolicyStatement(actions=["events:PutEvents"], resources=[bus_arn]))
-
-        pipe = CfnPipe(
-            self,
-            "PersonEventsPipe",
-            name=pipe_name,
-            role_arn=role.role_arn,
-            source=stream_arn,
-            source_parameters=CfnPipe.PipeSourceParametersProperty(
-                dynamo_db_stream_parameters=CfnPipe.PipeSourceDynamoDBStreamParametersProperty(
-                    starting_position="LATEST",
-                    batch_size=10,
-                    maximum_retry_attempts=10,
-                    dead_letter_config=CfnPipe.DeadLetterConfigProperty(arn=dead_letter_queue.queue_arn),
-                ),
-                filter_criteria=CfnPipe.FilterCriteriaProperty(filters=[CfnPipe.FilterProperty(pattern=json.dumps({"eventName": ["INSERT"]}))]),
-            ),
-            target=bus_arn,
-            target_parameters=CfnPipe.PipeTargetParametersProperty(
-                event_bridge_event_bus_parameters=CfnPipe.PipeTargetEventBridgeEventBusParametersProperty(
-                    detail_type="person.created",
-                    source="modulith-core.person",
-                ),
-                input_template='{"personId": "<$.dynamodb.NewImage.personId.S>", "identityId": "<$.dynamodb.NewImage.identityId.S>"}',
-            ),
-        )
-        # Pipes checks its source access on creation: the L1 pipe must wait for the role's policy too
-        pipe.node.add_dependency(role)

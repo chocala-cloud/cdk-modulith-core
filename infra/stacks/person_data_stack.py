@@ -1,7 +1,7 @@
 from typing import Any
 
 from aws_cdk import RemovalPolicy, Stack, Tags
-from aws_cdk.aws_dynamodb import Attribute, AttributeType, Billing, PointInTimeRecoverySpecification, StreamViewType, TableV2
+from aws_cdk.aws_dynamodb import Attribute, AttributeType, Billing, PointInTimeRecoverySpecification, TableV2
 from constructs import Construct
 
 from infra.config.environment import EnvironmentConfig
@@ -17,7 +17,6 @@ class PersonDataStack(Stack):
             self,
             "PersonsTable",
             partition_key=Attribute(name="personId", type=AttributeType.STRING),
-            dynamo_stream=StreamViewType.NEW_IMAGE,
             billing=Billing.on_demand(),
             deletion_protection=True,
             point_in_time_recovery_specification=PointInTimeRecoverySpecification(point_in_time_recovery_enabled=True),

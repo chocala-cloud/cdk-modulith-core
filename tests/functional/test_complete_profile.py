@@ -1,51 +1,55 @@
-import json
-from typing import TYPE_CHECKING
+import threading
+from concurrent.futures import ThreadPoolExecutor
+from typing import TYPE_CHECKING, Any
 
 import pytest
 
-from modulith_core.identity.lambdas import get_identity_function, link_person_to_identity_function
 from modulith_core.person.lambdas import http_function
-from tests.support.containers import TableStream
 from tests.support.expected import assert_matches, to_json_response
 from tests.support.fixtures import load_event, load_response
 from tests.support.lambda_context import create_lambda_context
-from tests.support.pipes import SynthesizedPipe, render_pipe_detail
 
 if TYPE_CHECKING:
     from mypy_boto3_dynamodb.service_resource import Table
 
-pytestmark = [pytest.mark.functional, pytest.mark.usefixtures("environment"), pytest.mark.dynamodb_items("identities", "ana.json")]
+pytestmark = [pytest.mark.functional, pytest.mark.usefixtures("environment")]
 
 _CREATE_PERSON_CONTEXT = create_lambda_context("modulith-core-person-create-person-development")
-_LINK_CONTEXT = create_lambda_context("modulith-core-identity-link-person-to-identity-development")
-_GET_CONTEXT = create_lambda_context("modulith-core-identity-get-identity-development")
 
 
-@pytest.mark.wiremock_stubs("cognito/admin_get_user_ana.json")
-def test_complete_profile_links_the_person_to_the_identity(persons_stream: TableStream, person_events_pipe: SynthesizedPipe) -> None:
-    created = http_function.handler(load_event("functional", "http_api_v2_create_person"), _CREATE_PERSON_CONTEXT)
-    assert_matches(to_json_response(created), load_response("functional", "create_person_201"))
-
-    records = persons_stream.read_records()
-    assert [record["eventName"] for record in records] == ["INSERT"]
-    person_created = load_event("functional", "sqs_person_created_ana")
-    delivered = json.loads(person_created["Records"][0]["body"])
-    published = (person_events_pipe.source, person_events_pipe.detail_type, render_pipe_detail(person_events_pipe, records[0]))
-    assert published == (delivered["source"], delivered["detail-type"], delivered["detail"])
-
-    linked = link_person_to_identity_function.handler(person_created, _LINK_CONTEXT)
-    assert linked == load_response("functional", "link_person_to_identity_all_linked")
-
-    identity = get_identity_function.handler(load_event("functional", "http_api_v2_get_identity"), _GET_CONTEXT)
-
-    assert_matches(to_json_response(identity), load_response("functional", "get_identity_with_person"))
+def _create_person(barrier: threading.Barrier) -> dict[str, Any]:
+    barrier.wait()
+    return http_function.handler(load_event("functional", "http_api_v2_create_person"), _CREATE_PERSON_CONTEXT)
 
 
-def test_complete_profile_twice_keeps_one_person(persons_table: Table, persons_stream: TableStream) -> None:
-    http_function.handler(load_event("functional", "http_api_v2_create_person"), _CREATE_PERSON_CONTEXT)
+def test_complete_profile_creates_the_person_at_once(persons_table: Table) -> None:
+    response = to_json_response(http_function.handler(load_event("functional", "http_api_v2_create_person"), _CREATE_PERSON_CONTEXT))
 
-    response = http_function.handler(load_event("functional", "http_api_v2_create_person"), _CREATE_PERSON_CONTEXT)
+    assert_matches(response, load_response("functional", "create_person_201"))
+    stored = persons_table.get_item(Key={"personId": response["body"]["personId"]})["Item"]
+    assert stored["identityId"] == response["body"]["identityId"]
 
-    assert_matches(to_json_response(response), load_response("functional", "create_person_409"))
+
+def test_complete_profile_twice_returns_the_same_person(persons_table: Table) -> None:
+    first = http_function.handler(load_event("functional", "http_api_v2_create_person"), _CREATE_PERSON_CONTEXT)
+
+    second = http_function.handler(load_event("functional", "http_api_v2_create_person"), _CREATE_PERSON_CONTEXT)
+
+    assert_matches(to_json_response(second), load_response("functional", "create_person_201"))
+    assert to_json_response(second) == to_json_response(first)
     assert len(persons_table.scan()["Items"]) == 1
-    assert [record["eventName"] for record in persons_stream.read_records()] == ["INSERT"]
+
+
+def test_complete_profile_twice_at_the_same_time_creates_one_person(persons_table: Table) -> None:
+    # Wired before the threads start: boto3's default session is not thread-safe while it builds a client
+    http_function._build_port()
+    barrier = threading.Barrier(2)
+
+    with ThreadPoolExecutor(max_workers=2) as executor:
+        first = executor.submit(_create_person, barrier)
+        second = executor.submit(_create_person, barrier)
+
+    responses = (to_json_response(first.result()), to_json_response(second.result()))
+    assert_matches(responses[0], load_response("functional", "create_person_201"))
+    assert responses[1] == responses[0]
+    assert len(persons_table.scan()["Items"]) == 1
