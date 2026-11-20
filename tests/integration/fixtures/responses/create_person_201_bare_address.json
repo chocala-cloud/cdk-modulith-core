@@ -1,6 +1,8 @@
 {
   "statusCode": 201,
   "headers": { "Content-Type": "application/json" },
+  "isBase64Encoded": false,
+  "cookies": [],
   "body": {
     "personId": "01JC5Z8Y6QXD2PHWEXH1FBKA6G",
     "identityId": "01JC5Z8Y6Q7K3M2N1P0R9S8T7V",

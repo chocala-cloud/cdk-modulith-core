@@ -3,6 +3,7 @@ from collections.abc import Mapping
 from datetime import UTC, date, datetime
 from typing import Any
 
+from aws_lambda_powertools.event_handler import Response, content_types
 from aws_lambda_powertools.utilities.parser import parse
 from aws_lambda_powertools.utilities.parser.models import APIGatewayProxyEventV2Model
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, PastDate, ValidationError
@@ -75,7 +76,7 @@ class CreatePersonBody(_Body):
     addresses: list[AddressBody] | None = Field(default=None, max_length=_MAX_ITEMS)
 
 
-def handle(event: dict[str, Any], port: CreatePersonPort) -> dict[str, Any]:
+def handle(event: dict[str, Any], port: CreatePersonPort) -> Response[str]:
     request = parse(event=event, model=APIGatewayProxyEventV2Model)
     authorizer = request.requestContext.authorizer
     user_context = UserContext.model_validate(authorizer.lambda_value if authorizer else None)
@@ -161,8 +162,8 @@ def _to_body(person: Person) -> dict[str, Any]:
     }
 
 
-def _response(status_code: int, body: Mapping[str, Any]) -> dict[str, Any]:
-    return {"statusCode": status_code, "headers": {"Content-Type": "application/json"}, "body": json.dumps(body)}
+def _response(status_code: int, body: Mapping[str, Any]) -> Response[str]:
+    return Response(status_code=status_code, content_type=content_types.APPLICATION_JSON, body=json.dumps(body))
 
 
 def _to_date(value: date | None) -> str | None:

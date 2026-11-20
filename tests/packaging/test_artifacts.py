@@ -162,7 +162,7 @@ def test_unzipped_artifact_fits_the_lambda_limit(module: str) -> None:
 
 @pytest.fixture
 def person_runtime() -> Iterator[str]:
-    yield from _start_runtime("person", "modulith_core.person.lambdas.create_person_function.handler", {"PERSONS_TABLE_NAME": "persons"})
+    yield from _start_runtime("person", "modulith_core.person.lambdas.http_function.handler", {"PERSONS_TABLE_NAME": "persons"})
 
 
 def test_create_identity_rejects_a_bad_payload_inside_the_lambda_runtime(identity_runtime: str) -> None:

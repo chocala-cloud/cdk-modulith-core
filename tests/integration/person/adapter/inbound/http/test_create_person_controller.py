@@ -5,7 +5,7 @@ from typing import Any
 import pytest
 
 from modulith_core.person.domain.model.person import Address, AddressType, Gender, IdentityId, Salutation
-from modulith_core.person.lambdas import create_person_function
+from modulith_core.person.lambdas import http_function
 from tests.support.expected import to_json_response
 from tests.support.factory.person import TEST_MINIMAL_PERSON, TEST_PERSON, create_person_input_value
 from tests.support.fixtures import load_event, load_json, load_response
@@ -21,18 +21,18 @@ _BARE_ADDRESS = Address(type=AddressType.WORK, street="Gran Vía 28", city="Madr
 
 
 def _wire(monkeypatch: pytest.MonkeyPatch, port: CreatePersonPortStub) -> CreatePersonPortStub:
-    monkeypatch.setattr(create_person_function, "_build_port", lambda: port)
+    monkeypatch.setattr(http_function, "_build_port", lambda: port)
     return port
 
 
 def _handle(event_name: str) -> dict[str, Any]:
-    return create_person_function.handler(load_event("integration", event_name), _CONTEXT)
+    return http_function.handler(load_event("integration", event_name), _CONTEXT)
 
 
 def _handle_body(body: object) -> dict[str, Any]:
     event = load_event("integration", "http_api_v2_create_person")
     event["body"] = json.dumps(body)
-    return create_person_function.handler(event, _CONTEXT)
+    return http_function.handler(event, _CONTEXT)
 
 
 def test_create_person_passes_the_identity_from_the_context_and_the_whole_body_to_the_port(monkeypatch: pytest.MonkeyPatch) -> None:

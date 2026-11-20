@@ -4,7 +4,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 from modulith_core.identity.lambdas import get_identity_function, link_person_to_identity_function
-from modulith_core.person.lambdas import create_person_function
+from modulith_core.person.lambdas import http_function
 from tests.support.containers import TableStream
 from tests.support.expected import assert_matches, to_json_response
 from tests.support.fixtures import load_event, load_response
@@ -23,7 +23,7 @@ _GET_CONTEXT = create_lambda_context("modulith-core-identity-get-identity-develo
 
 @pytest.mark.wiremock_stubs("cognito/admin_get_user_ana.json")
 def test_complete_profile_links_the_person_to_the_identity(persons_stream: TableStream, person_events_pipe: SynthesizedPipe) -> None:
-    created = create_person_function.handler(load_event("functional", "http_api_v2_create_person"), _CREATE_PERSON_CONTEXT)
+    created = http_function.handler(load_event("functional", "http_api_v2_create_person"), _CREATE_PERSON_CONTEXT)
     assert_matches(to_json_response(created), load_response("functional", "create_person_201"))
 
     records = persons_stream.read_records()
@@ -42,9 +42,9 @@ def test_complete_profile_links_the_person_to_the_identity(persons_stream: Table
 
 
 def test_complete_profile_twice_keeps_one_person(persons_table: Table, persons_stream: TableStream) -> None:
-    create_person_function.handler(load_event("functional", "http_api_v2_create_person"), _CREATE_PERSON_CONTEXT)
+    http_function.handler(load_event("functional", "http_api_v2_create_person"), _CREATE_PERSON_CONTEXT)
 
-    response = create_person_function.handler(load_event("functional", "http_api_v2_create_person"), _CREATE_PERSON_CONTEXT)
+    response = http_function.handler(load_event("functional", "http_api_v2_create_person"), _CREATE_PERSON_CONTEXT)
 
     assert_matches(to_json_response(response), load_response("functional", "create_person_409"))
     assert len(persons_table.scan()["Items"]) == 1

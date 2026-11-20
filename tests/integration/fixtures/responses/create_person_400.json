@@ -1,5 +1,7 @@
 {
   "statusCode": 400,
   "headers": { "Content-Type": "application/json" },
+  "isBase64Encoded": false,
+  "cookies": [],
   "body": { "message": "invalid request body" }
 }
