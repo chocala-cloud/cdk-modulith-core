@@ -18,7 +18,6 @@ paths:
 | --------- | -------------------------------------------------------------------------------- | --------------------- |
 | reads     | `/avila-labs/<env-slug>/cdk-platform-infra/cognito/user-pool-id`                 | cdk-platform-infra    |
 | reads     | `/avila-labs/<env-slug>/cdk-platform-infra/cognito/user-pool-arn`                | cdk-platform-infra    |
-| reads     | `/avila-labs/<env-slug>/cdk-platform-infra/events/bus-arn`                       | cdk-platform-infra    |
 | reads     | `/avila-labs/<env-slug>/cdk-bff-subscriptions/web-api/api-id`                    | cdk-bff-subscriptions |
 | reads     | `/avila-labs/<env-slug>/cdk-bff-subscriptions/web-api/session-authorizer-id`     | cdk-bff-subscriptions |
 | publishes | `/avila-labs/<env-slug>/cdk-modulith-core/identity/identities-table-arn`         | cdk-bff-subscriptions |

@@ -25,5 +25,5 @@ class CreatePersonInputValue:
 
 class CreatePersonPort(Protocol):
     def handle(self, create_person_input_value: CreatePersonInputValue) -> Person:
-        """Creates the person of the identity. Raises PersonAlreadyExistsError when the identity already has one."""
+        """Creates the person of the identity, or returns the one it already has, as stored."""
         ...

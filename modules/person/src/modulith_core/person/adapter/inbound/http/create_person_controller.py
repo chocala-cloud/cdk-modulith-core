@@ -9,7 +9,6 @@ from aws_lambda_powertools.utilities.parser.models import APIGatewayProxyEventV2
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, PastDate, ValidationError
 from pydantic.alias_generators import to_camel
 
-from modulith_core.person.domain.model.errors import PersonAlreadyExistsError
 from modulith_core.person.domain.model.person import (
     Address,
     AddressType,
@@ -85,10 +84,7 @@ def handle(event: dict[str, Any], port: CreatePersonPort) -> Response[str]:
     except ValidationError:
         return _response(400, {"message": "invalid request body"})
 
-    try:
-        person = port.handle(_to_input_value(IdentityId(user_context.identity_id), body))
-    except PersonAlreadyExistsError:
-        return _response(409, {"message": "person already exists"})
+    person = port.handle(_to_input_value(IdentityId(user_context.identity_id), body))
     return _response(201, _to_body(person))
 
 

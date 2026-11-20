@@ -57,7 +57,7 @@ import-linter keeps the layers independent of each other, and `tests.unit` free 
   | ------------------ | ----------------------------------------------------------------------------- | ----------------------- |
   | 1. Reset           | every table emptied (the tables stay); WireMock's mappings and requests reset | `tests/conftest.py`     |
   | 2. Load            | the files of `dynamodb_items` / `wiremock_stubs`                              | `tests/conftest.py`     |
-  | 3. Test setup      | environment variables, a stream reader, a stubbed `_build_port`               | the test's own fixtures |
+  | 3. Test setup      | environment variables, a stubbed `_build_port`                                | the test's own fixtures |
   | 4. Run             | arrange / act / assert                                                        | the test                |
   | When the test ends | nothing: the data stays until the next reset, to inspect a failure            | —                       |
 
@@ -65,15 +65,13 @@ import-linter keeps the layers independent of each other, and `tests.unit` free 
   `dynamodb` or `wiremock`, never on the session fixtures, so pytest cannot run it before phases 1–2.
 
 - DynamoDB items are plain JSON as the app stores them (numbers read as `Decimal`), not DynamoDB's typed JSON.
-- A stream reader (`dynamodb.open_stream(...)`) sees only what is written after it opens. It never uses a
-  `LATEST` iterator: DynamoDB Local rejects one on a shard without records once another table writes.
 
 ## Inputs and expected values
 
 - **Never build an incoming event in Python**: load `tests/<layer>/fixtures/events/*.json`. A test may only
   replace `body` with a body from a cases file (`create_person_*_bodies.json`) or fill in a value generated
   earlier in the same test (the authorizer's `identityId` after a sign-up). `tests/integration/test_event_fixtures.py`
-  validates every event fixture against its model (`http_api_v2`, `sqs`, `invoke_create_identity`); a fixture
+  validates every event fixture against its model (`http_api_v2`, `invoke_create_identity`); a fixture
   invalid on purpose is registered there and must fail its model.
 - **Outputs are compared against JSON** in `tests/<layer>/fixtures/responses/`; an HTTP response is compared
   with its `body` parsed (`to_json_response`). Integration compares by equality. Functional uses
@@ -125,10 +123,8 @@ import-linter keeps the layers independent of each other, and `tests.unit` free 
 
 ## Not covered locally
 
-The functional tests apply the synthesised Pipe's filter and input template to the real stream record, so a
-renamed attribute fails locally. Verified after `make deploy-dev`, never claimed by a local test: IAM
-enforcement; `AdminGetUser` against the real user pool; the delivery by the Pipe and by the rule on the
-platform bus; the BFF's routes to these Lambdas.
+Verified after `make deploy-dev`, never claimed by a local test: IAM enforcement; `AdminGetUser` against
+the real user pool; the routes on the BFF's web API to these Lambdas.
 
 ## Red tests, coverage and mutation
 

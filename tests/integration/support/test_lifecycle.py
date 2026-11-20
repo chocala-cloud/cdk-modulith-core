@@ -30,15 +30,6 @@ def test_reset_empties_every_table(dynamodb: DynamoDbLocal) -> None:
     assert (dynamodb.table("identities").scan()["Items"], dynamodb.table("persons").scan()["Items"]) == ([], [])
 
 
-@pytest.mark.dynamodb_items("persons", "ana.json")
-def test_open_stream_reads_only_what_is_written_after_it_opens(dynamodb: DynamoDbLocal) -> None:
-    stream = dynamodb.open_stream("persons")
-
-    dynamodb.load_items("persons", build_fixture_path("integration", "dynamodb", "persons", "ana_minimal.json"))
-
-    assert [record["eventName"] for record in stream.read_records()] == ["MODIFY"]
-
-
 def test_load_items_of_a_missing_file_fails_with_its_path(dynamodb: DynamoDbLocal) -> None:
     missing = build_fixture_path("integration", "dynamodb", "identities", "nobody.json")
 

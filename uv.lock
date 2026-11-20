@@ -220,9 +220,6 @@ cognito-idp = [
 dynamodb = [
     { name = "mypy-boto3-dynamodb" },
 ]
-dynamodbstreams = [
-    { name = "mypy-boto3-dynamodbstreams" },
-]
 lambda = [
     { name = "mypy-boto3-lambda" },
 ]
@@ -277,7 +274,7 @@ dependencies = [
 
 [package.dev-dependencies]
 dev = [
-    { name = "boto3-stubs", extra = ["cognito-idp", "dynamodb", "dynamodbstreams", "lambda", "sqs"] },
+    { name = "boto3-stubs", extra = ["cognito-idp", "dynamodb", "lambda", "sqs"] },
     { name = "complexipy" },
     { name = "import-linter", extra = ["ui"] },
     { name = "mutmut" },
@@ -305,7 +302,7 @@ requires-dist = [
 
 [package.metadata.requires-dev]
 dev = [
-    { name = "boto3-stubs", extras = ["cognito-idp", "dynamodb", "dynamodbstreams", "lambda", "sqs"], specifier = ">=1.43.114" },
+    { name = "boto3-stubs", extras = ["cognito-idp", "dynamodb", "lambda", "sqs"], specifier = ">=1.43.114" },
     { name = "complexipy", specifier = ">=8.0" },
     { name = "import-linter", extras = ["ui"], specifier = ">=2.1" },
     { name = "mutmut", specifier = ">=3.8" },
@@ -940,15 +937,6 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/27/97/990eb2f1169f69aa1924fb3a0396108940a8fb40b08819e4a3d85807c90f/mypy_boto3_dynamodb-1.43.124.tar.gz", hash = "sha256:408cadce2d53a92ecb1e411981c1e18f9ff6ac01877865c3859e4f4495591293", size = 52892, upload-time = "2026-11-04T22:08:38.582Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/41/ce/9f06855739569527c317224c32d3242d10a6fc4f67bddc345e2d3a9a33d5/mypy_boto3_dynamodb-1.43.124-py3-none-any.whl", hash = "sha256:f6200ccf4b1e26b5165be50b166ed9e93670fccda0ddb54118fdfe5d934b922f", size = 63519, upload-time = "2026-11-04T22:08:34.517Z" },
-]
-
-[[package]]
-name = "mypy-boto3-dynamodbstreams"
-version = "1.43.114"
-source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/13/95/5b9f092de8a20a2c2ac9def3bf94b38b010053d1f94935c22efec8be5ae1/mypy_boto3_dynamodbstreams-1.43.114.tar.gz", hash = "sha256:9d4a230cd8eb3a02d33a28762c1a15752739fff87acfd13152d0a68c44a3142f", size = 16515, upload-time = "2026-10-14T19:39:31.05Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/8a/be/dd76c24289568d72608b147bd7fabe4504eceea7cd86b721dca6cfefff48/mypy_boto3_dynamodbstreams-1.43.114-py3-none-any.whl", hash = "sha256:b1beb3eff7b327f10caa0073185335f1c9e3c62bc353d78f9bbd458b62f3cdb3", size = 20686, upload-time = "2026-10-14T19:39:29.178Z" },
 ]
 
 [[package]]

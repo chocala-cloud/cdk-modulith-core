@@ -1,13 +1,13 @@
 from dataclasses import replace
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING, Any
 
 import pytest
 
 from modulith_core.person.adapter.outbound.dynamodb.dynamodb_person_repository import DynamoDbPersonRepository
-from modulith_core.person.domain.model.errors import PersonAlreadyExistsError, PersonIdCollisionError
+from modulith_core.person.domain.model.errors import PersonIdCollisionError
 from modulith_core.person.domain.model.person import Address, AddressType, IdentityId, Person
-from tests.support.factory.person import TEST_IDENTITY_ID, TEST_MINIMAL_PERSON, TEST_NOW, TEST_PERSON, unsaved
+from tests.support.factory.person import TEST_MINIMAL_PERSON, TEST_NOW, TEST_PERSON, unsaved
 from tests.support.fixtures import load_json
 
 if TYPE_CHECKING:
@@ -72,32 +72,51 @@ def test_create_gives_each_identity_its_own_person(persons_table: Table) -> None
     assert (ana_id, leo_id) == ("01JC5Z8Y6QXD2PHWEXH1FBKA6G", "01JC5Z8Y6Q6R9C11HKKFW6TS88")
 
 
-@pytest.mark.dynamodb_items("persons", "ana.json")
-def test_create_refuses_a_second_person_for_the_identity(persons_table: Table) -> None:
-    with pytest.raises(PersonAlreadyExistsError, match=r"^identity '01JC5Z8Y6Q7K3M2N1P0R9S8T7V' already has a person$"):
-        _repository(persons_table).create(unsaved(TEST_PERSON))
+# The vectors cdk-bff-subscriptions pins for to_person_id: a different answer points sessions at other persons
+@pytest.mark.parametrize(
+    ("identity_id", "person_id"),
+    [
+        ("01JD8X3Q5M7G2V9K4T6R8W0Y1Z", "01JD8X3Q5MEMXSH19EWRKPH0Q2"),
+        ("01KAB2C3D4E5F6G7H8J9K0M1N2", "01KAB2C3D4BJSWVF2XN63Z44G7"),
+        ("00000000000000000000000000", "0000000000SRM5HVRQYFG7QWQG"),
+        ("7ZZZZZZZZZZZZZZZZZZZZZZZZZ", "7ZZZZZZZZZH73A7590K301A64T"),
+    ],
+    ids=["2024", "2025", "earliest-ulid", "latest-ulid"],
+)
+def test_create_derives_the_person_id_as_cdk_bff_subscriptions_derives_it(persons_table: Table, identity_id: str, person_id: str) -> None:
+    person = _repository(persons_table).create(unsaved(replace(TEST_MINIMAL_PERSON, identity_id=IdentityId(identity_id))))
 
-    assert len(persons_table.scan()["Items"]) == 1
+    assert person.person_id == person_id
 
 
 @pytest.mark.parametrize(
-    "person",
+    ("file", "person"),
     [
-        pytest.param(TEST_PERSON, marks=pytest.mark.dynamodb_items("persons", "ana.json"), id="everything-told"),
-        pytest.param(TEST_MINIMAL_PERSON, marks=pytest.mark.dynamodb_items("persons", "ana_minimal.json"), id="only-the-required"),
-        pytest.param(_WITH_A_BARE_ADDRESS, marks=pytest.mark.dynamodb_items("persons", "ana_bare_address.json"), id="bare-address"),
+        pytest.param("ana.json", TEST_PERSON, marks=pytest.mark.dynamodb_items("persons", "ana.json"), id="everything-told"),
+        pytest.param(
+            "ana_minimal.json", TEST_MINIMAL_PERSON, marks=pytest.mark.dynamodb_items("persons", "ana_minimal.json"), id="only-the-required"
+        ),
+        pytest.param(
+            "ana_bare_address.json", _WITH_A_BARE_ADDRESS, marks=pytest.mark.dynamodb_items("persons", "ana_bare_address.json"), id="bare-address"
+        ),
     ],
 )
-def test_find_by_identity_id_reads_the_stored_person(persons_table: Table, person: Person) -> None:
-    assert _repository(persons_table).find_by_identity_id(TEST_IDENTITY_ID) == person
+def test_create_of_an_identity_with_a_person_returns_the_stored_person_writing_nothing(persons_table: Table, file: str, person: Person) -> None:
+    later = DynamoDbPersonRepository(table=persons_table, clock=lambda: TEST_NOW + timedelta(minutes=5))
 
+    returned = later.create(unsaved(replace(TEST_PERSON, first_name="Anna")))
 
-def test_find_by_identity_id_of_an_identity_without_person_is_none(persons_table: Table) -> None:
-    assert _repository(persons_table).find_by_identity_id(TEST_IDENTITY_ID) is None
+    assert returned == person
+    assert persons_table.scan()["Items"] == [_load_item(file)]
 
 
 # The fixture simulates an 80-bit hash collision: the derived key already holds another identity's person
 @pytest.mark.dynamodb_items("persons", "ana_of_another_identity.json")
-def test_find_by_identity_id_refuses_a_person_of_another_identity(persons_table: Table) -> None:
-    with pytest.raises(PersonIdCollisionError, match=r"belongs to identity '01JC5Z8Y6QOTHERIDENTITYZZZ'$"):
-        _repository(persons_table).find_by_identity_id(TEST_IDENTITY_ID)
+def test_create_refuses_the_person_of_another_identity_at_the_derived_id(persons_table: Table) -> None:
+    with pytest.raises(
+        PersonIdCollisionError,
+        match=r"^person '01JC5Z8Y6QXD2PHWEXH1FBKA6G' of identity '01JC5Z8Y6Q7K3M2N1P0R9S8T7V' belongs to identity '01JC5Z8Y6QOTHERIDENTITYZZZ'$",
+    ):
+        _repository(persons_table).create(unsaved(TEST_PERSON))
+
+    assert persons_table.scan()["Items"] == [_load_item("ana_of_another_identity.json")]

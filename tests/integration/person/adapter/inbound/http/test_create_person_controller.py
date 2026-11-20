@@ -4,6 +4,7 @@ from typing import Any
 
 import pytest
 
+from modulith_core.person.domain.model.errors import PersonIdCollisionError
 from modulith_core.person.domain.model.person import Address, AddressType, Gender, IdentityId, Salutation
 from modulith_core.person.lambdas import http_function
 from tests.support.expected import to_json_response
@@ -133,12 +134,11 @@ def test_create_person_answers_an_address_without_its_missing_parts_as_null(monk
     assert to_json_response(response) == load_response("integration", "create_person_201_bare_address")
 
 
-def test_create_person_answers_409_when_the_identity_already_has_a_person(monkeypatch: pytest.MonkeyPatch) -> None:
-    _wire(monkeypatch, CreatePersonPortStub(person=None))
+def test_create_person_fails_the_invocation_on_a_person_id_collision(monkeypatch: pytest.MonkeyPatch) -> None:
+    _wire(monkeypatch, CreatePersonPortStub(failure=PersonIdCollisionError("person '01JC5Z8Y6QXD2PHWEXH1FBKA6G' belongs to another identity")))
 
-    response = _handle("http_api_v2_create_person")
-
-    assert to_json_response(response) == load_response("integration", "create_person_409")
+    with pytest.raises(PersonIdCollisionError, match=r"^person '01JC5Z8Y6QXD2PHWEXH1FBKA6G' belongs to another identity$"):
+        _handle("http_api_v2_create_person")
 
 
 @pytest.mark.parametrize(

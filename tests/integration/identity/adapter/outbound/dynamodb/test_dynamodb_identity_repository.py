@@ -1,17 +1,14 @@
-from dataclasses import replace
-from datetime import timedelta
 from typing import TYPE_CHECKING
 
 import pytest
 from ulid import ULID
 
 from modulith_core.identity.adapter.outbound.dynamodb.dynamodb_identity_repository import DynamoDbIdentityRepository
-from modulith_core.identity.domain.model.errors import IdentityAlreadyExistsError, IdentityNotFoundError
+from modulith_core.identity.domain.model.errors import IdentityAlreadyExistsError
 from modulith_core.identity.domain.model.identity import IdentityId, UserId
 from tests.support.factory.identity import (
     TEST_IDENTITY_ID,
     TEST_NOW,
-    TEST_PERSON_ID,
     TEST_USER_ID,
     TEST_USER_POOL_ID,
     create_identity,
@@ -24,7 +21,6 @@ if TYPE_CHECKING:
 
 pytestmark = pytest.mark.integration
 
-_LATER = TEST_NOW + timedelta(minutes=5)
 _ANA = unsaved(create_identity())
 
 
@@ -75,20 +71,3 @@ def test_find_by_identity_id_uses_the_index(identities_table: Table) -> None:
 
 def test_find_by_identity_id_of_an_unknown_identity_is_none(identities_table: Table) -> None:
     assert _repository(identities_table).find_by_identity_id(IdentityId("01JC5Z8Y6QNOBODYNOBODYNOBO")) is None
-
-
-@pytest.mark.dynamodb_items("identities", "ana.json")
-def test_update_stores_the_person_and_renews_updated_at(identities_table: Table) -> None:
-    later = DynamoDbIdentityRepository(table=identities_table, user_pool_id=TEST_USER_POOL_ID, clock=lambda: _LATER)
-
-    updated = later.update(replace(create_identity(), person_id=TEST_PERSON_ID))
-
-    assert updated == create_identity(person_id=TEST_PERSON_ID, updated_at=_LATER)
-    assert later.find_by_user_id(TEST_USER_ID) == updated
-
-
-def test_update_of_a_missing_identity_fails(identities_table: Table) -> None:
-    with pytest.raises(IdentityNotFoundError, match=r"^no identity '01JC5Z8Y6Q7K3M2N1P0R9S8T7V'$"):
-        _repository(identities_table).update(create_identity())
-
-    assert identities_table.scan()["Items"] == []

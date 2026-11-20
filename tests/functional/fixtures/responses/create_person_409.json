@@ -1,7 +1,0 @@
-{
-  "statusCode": 409,
-  "headers": { "Content-Type": "application/json" },
-  "isBase64Encoded": false,
-  "cookies": [],
-  "body": { "message": "person already exists" }
-}

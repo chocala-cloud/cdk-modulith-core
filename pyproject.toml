@@ -28,7 +28,7 @@ dev = [
     "mutmut>=3.8",
     "complexipy>=8.0",
     "import-linter[ui]>=2.1",
-    "boto3-stubs[cognito-idp,dynamodb,dynamodbstreams,lambda,sqs]>=1.43.114",
+    "boto3-stubs[cognito-idp,dynamodb,lambda,sqs]>=1.43.114",
 ]
 
 [tool.uv]

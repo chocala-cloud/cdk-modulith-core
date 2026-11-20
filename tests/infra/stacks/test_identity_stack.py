@@ -39,12 +39,9 @@ _TABLE_NAME = {
 _INDEX_ARN = {"Fn::Join": ["", [_TABLE_ARN, "/index/byIdentityId"]]}
 _USER_POOL_ID = {"Ref": "SsmParameterValueavilalabsdevelopmentcdkplatforminfracognitouserpoolidC96584B6F00A464EAD1953AFF4B05118Parameter"}
 _USER_POOL_ARN = {"Ref": "SsmParameterValueavilalabsdevelopmentcdkplatforminfracognitouserpoolarnC96584B6F00A464EAD1953AFF4B05118Parameter"}
-_BUS_ARN = {"Ref": "SsmParameterValueavilalabsdevelopmentcdkplatforminfraeventsbusarnC96584B6F00A464EAD1953AFF4B05118Parameter"}
-_QUEUE_ARN = {"Fn::GetAtt": ["PersonCreatedQueueC83AAA0A", "Arn"]}
 _FUNCTIONS = [
     ("modulith-core-identity-create-identity-development", "modulith_core.identity.lambdas.create_identity_function.handler"),
     ("modulith-core-identity-get-identity-development", "modulith_core.identity.lambdas.get_identity_function.handler"),
-    ("modulith-core-identity-link-person-to-identity-development", "modulith_core.identity.lambdas.link_person_to_identity_function.handler"),
 ]
 
 
@@ -91,20 +88,20 @@ def prod(tmp_path: Path) -> Template:
     return _synth(create_config(env="PRODUCTION"), tmp_path)
 
 
-def test_owns_the_functions_queues_rule_and_parameters(dev: Template) -> None:
-    dev.resource_count_is("AWS::Lambda::Function", 3)
-    dev.resource_count_is("AWS::IAM::Role", 3)
-    dev.resource_count_is("AWS::IAM::Policy", 3)
+def test_owns_the_functions_and_parameters_and_no_link(dev: Template) -> None:
+    dev.resource_count_is("AWS::Lambda::Function", 2)
+    dev.resource_count_is("AWS::IAM::Role", 2)
+    dev.resource_count_is("AWS::IAM::Policy", 2)
     dev.resource_count_is("AWS::Logs::LogGroup", 1)
-    dev.resource_count_is("AWS::SQS::Queue", 2)
-    dev.resource_count_is("AWS::SQS::QueuePolicy", 2)
-    dev.resource_count_is("AWS::Events::Rule", 1)
-    dev.resource_count_is("AWS::Lambda::EventSourceMapping", 1)
+    dev.resource_count_is("AWS::SQS::Queue", 0)
+    dev.resource_count_is("AWS::SQS::QueuePolicy", 0)
+    dev.resource_count_is("AWS::Events::Rule", 0)
+    dev.resource_count_is("AWS::Lambda::EventSourceMapping", 0)
     dev.resource_count_is("AWS::SSM::Parameter", 2)
     dev.resource_count_is("AWS::Lambda::Permission", 0)
 
 
-@pytest.mark.parametrize(("function_name", "handler"), _FUNCTIONS, ids=["create-identity", "get-identity", "link-person-to-identity"])
+@pytest.mark.parametrize(("function_name", "handler"), _FUNCTIONS, ids=["create-identity", "get-identity"])
 def test_functions_run_the_identity_artifact_on_python_314_arm64(dev: Template, function_name: str, handler: str) -> None:
     dev.has_resource_properties(
         "AWS::Lambda::Function",
@@ -149,18 +146,6 @@ def test_get_identity_can_query_the_index_read_identities_and_read_cognito_users
     ]
 
 
-def test_link_person_to_identity_can_query_the_index_read_and_write_identities_and_consume_its_queue(dev: Template) -> None:
-    assert _statements(dev, "LinkPersonToIdentityFunctionServiceRoleDefaultPolicyE1F4FA1D") == [
-        {"Action": "dynamodb:Query", "Effect": "Allow", "Resource": _INDEX_ARN},
-        {"Action": ["dynamodb:GetItem", "dynamodb:PutItem"], "Effect": "Allow", "Resource": _TABLE_ARN},
-        {
-            "Action": ["sqs:ChangeMessageVisibility", "sqs:DeleteMessage", "sqs:GetQueueAttributes", "sqs:GetQueueUrl", "sqs:ReceiveMessage"],
-            "Effect": "Allow",
-            "Resource": _QUEUE_ARN,
-        },
-    ]
-
-
 def test_every_policy_belongs_to_its_own_function_role(dev: Template) -> None:
     policies = dev.find_resources("AWS::IAM::Policy")
     assert policies, "no IAM policy in the template: the role check would be vacuous"
@@ -168,64 +153,7 @@ def test_every_policy_belongs_to_its_own_function_role(dev: Template) -> None:
     assert {logical_id: policy["Properties"]["Roles"] for logical_id, policy in policies.items()} == {
         "CreateIdentityFunctionServiceRoleDefaultPolicyDE275AE4": [{"Ref": "CreateIdentityFunctionServiceRole656DFC96"}],
         "GetIdentityFunctionServiceRoleDefaultPolicy1CB792D8": [{"Ref": "GetIdentityFunctionServiceRole02DA1AA3"}],
-        "LinkPersonToIdentityFunctionServiceRoleDefaultPolicyE1F4FA1D": [{"Ref": "LinkPersonToIdentityFunctionServiceRoleE8021EEF"}],
     }
-
-
-def test_person_created_rule_listens_on_the_platform_bus(dev: Template) -> None:
-    properties = _resource(dev, "AWS::Events::Rule", "PersonCreatedRule395550E5")["Properties"]
-
-    assert properties["EventPattern"] == {"detail-type": ["person.created"], "source": ["modulith-core.person"]}
-    assert properties["EventBusName"] == {"Fn::Select": [1, {"Fn::Split": ["/", {"Fn::Select": [5, {"Fn::Split": [":", _BUS_ARN]}]}]}]}
-    assert properties["Targets"] == [{"Arn": _QUEUE_ARN, "Id": "Target0"}]
-
-
-def test_only_the_rule_can_send_to_the_person_created_queue(dev: Template) -> None:
-    statements = _resource(dev, "AWS::SQS::QueuePolicy", "PersonCreatedQueuePolicy33353620")["Properties"]["PolicyDocument"]["Statement"]
-
-    assert {
-        "Action": ["sqs:GetQueueAttributes", "sqs:GetQueueUrl", "sqs:SendMessage"],
-        "Condition": {"ArnEquals": {"aws:SourceArn": {"Fn::GetAtt": ["PersonCreatedRule395550E5", "Arn"]}}},
-        "Effect": "Allow",
-        "Principal": {"Service": "events.amazonaws.com"},
-        "Resource": _QUEUE_ARN,
-    } in statements
-
-
-@pytest.mark.parametrize(
-    "policy_logical_id",
-    ["PersonCreatedQueuePolicy33353620", "PersonCreatedDeadLetterQueuePolicy8ED2ACC9"],
-    ids=["queue", "dead-letter-queue"],
-)
-def test_queues_refuse_insecure_transport(dev: Template, policy_logical_id: str) -> None:
-    statements = _resource(dev, "AWS::SQS::QueuePolicy", policy_logical_id)["Properties"]["PolicyDocument"]["Statement"]
-
-    assert statements[0]["Effect"] == "Deny"
-    assert statements[0]["Condition"] == {"Bool": {"aws:SecureTransport": "false"}}
-
-
-def test_person_created_queue_redrives_to_its_dead_letter_queue(dev: Template) -> None:
-    queue = _resource(dev, "AWS::SQS::Queue", "PersonCreatedQueueC83AAA0A")["Properties"]
-    dead_letter_queue = _resource(dev, "AWS::SQS::Queue", "PersonCreatedDeadLetterQueue43BD82F5")["Properties"]
-
-    assert queue["QueueName"] == "modulith-core-identity-person-created-development"
-    assert queue["VisibilityTimeout"] == 60
-    assert queue["RedrivePolicy"] == {"deadLetterTargetArn": {"Fn::GetAtt": ["PersonCreatedDeadLetterQueue43BD82F5", "Arn"]}, "maxReceiveCount": 5}
-    assert dead_letter_queue["QueueName"] == "modulith-core-identity-person-created-dlq-development"
-    assert dead_letter_queue["MessageRetentionPeriod"] == 1209600
-    assert queue["SqsManagedSseEnabled"] is dead_letter_queue["SqsManagedSseEnabled"] is True
-
-
-def test_link_person_to_identity_reads_the_queue_reporting_batch_item_failures(dev: Template) -> None:
-    dev.has_resource_properties(
-        "AWS::Lambda::EventSourceMapping",
-        {
-            "BatchSize": 10,
-            "EventSourceArn": _QUEUE_ARN,
-            "FunctionName": {"Ref": "LinkPersonToIdentityFunctionE56AC5F0"},
-            "FunctionResponseTypes": ["ReportBatchItemFailures"],
-        },
-    )
 
 
 def test_publishes_the_function_arns_and_nothing_else(dev: Template) -> None:
@@ -242,13 +170,12 @@ def test_production_publishes_its_own_parameters(prod: Template) -> None:
     }
 
 
-def test_reads_cognito_and_the_bus_from_the_platform(dev: Template) -> None:
+def test_reads_cognito_from_the_platform(dev: Template) -> None:
     parameters = dev.to_json()["Parameters"]
 
     assert {parameter["Default"] for name, parameter in parameters.items() if name != "BootstrapVersion"} == {
         "/avila-labs/development/cdk-platform-infra/cognito/user-pool-id",
         "/avila-labs/development/cdk-platform-infra/cognito/user-pool-arn",
-        "/avila-labs/development/cdk-platform-infra/events/bus-arn",
     }
 
 
@@ -267,12 +194,9 @@ def test_every_handler_resolves_to_a_function(dev: Template) -> None:
         ("AWS::Lambda::Function", _TAG_LIST),
         ("AWS::IAM::Role", _TAG_LIST),
         ("AWS::Logs::LogGroup", _TAG_LIST),
-        ("AWS::SQS::Queue", _TAG_LIST),
-        ("AWS::Events::Rule", _TAG_LIST),
-        ("AWS::Lambda::EventSourceMapping", _TAG_LIST),
         ("AWS::SSM::Parameter", _TAG_MAP),
     ],
-    ids=["function", "role", "log-group", "queue", "rule", "event-source-mapping", "parameter"],
+    ids=["function", "role", "log-group", "parameter"],
 )
 def test_resources_are_tagged(dev: Template, resource_type: str, tags: object) -> None:
     resources = dev.find_resources(resource_type)
@@ -301,13 +225,4 @@ def test_logical_ids_never_change(dev: Template) -> None:
         "GetIdentityFunctionServiceRole02DA1AA3",
         "GetIdentityFunctionServiceRoleDefaultPolicy1CB792D8",
         "IdentityLambdaLogGroupF85A37BC",
-        "LinkPersonToIdentityFunctionE56AC5F0",
-        "LinkPersonToIdentityFunctionServiceRoleDefaultPolicyE1F4FA1D",
-        "LinkPersonToIdentityFunctionServiceRoleE8021EEF",
-        "LinkPersonToIdentityFunctionSqsEventSourceModulithCoreIdentitydevelopmentPersonCreatedQueueA7BB15329FB9DE69",
-        "PersonCreatedDeadLetterQueue43BD82F5",
-        "PersonCreatedDeadLetterQueuePolicy8ED2ACC9",
-        "PersonCreatedQueueC83AAA0A",
-        "PersonCreatedQueuePolicy33353620",
-        "PersonCreatedRule395550E5",
     }

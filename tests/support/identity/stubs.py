@@ -4,7 +4,6 @@ from modulith_core.identity.domain.model.errors import IdentityNotFoundError, Us
 from modulith_core.identity.domain.model.identity import Identity, IdentityId, UserId
 from modulith_core.identity.domain.port.inbound.create_identity_port import CreateIdentityInputValue, CreateIdentityPort
 from modulith_core.identity.domain.port.inbound.get_identity_port import GetIdentityOutputValue, GetIdentityPort
-from modulith_core.identity.domain.port.inbound.link_person_to_identity_port import LinkPersonToIdentityInputValue, LinkPersonToIdentityPort
 from modulith_core.identity.domain.port.outbound.identity_repository import IdentityRepository
 from modulith_core.identity.domain.port.outbound.user_client import UserClient
 from tests.support.factory.identity import TEST_NOW, create_identity
@@ -16,17 +15,12 @@ CREATED_IDENTITY_ID = IdentityId("01JC5Z8Y6QNEWNEWNEWNEWNEWN")
 class IdentityRepositoryStub(IdentityRepository):
     stored: list[Identity] = field(default_factory=list)
     created: list[Identity] = field(default_factory=list)
-    updated: list[Identity] = field(default_factory=list)
 
     def create(self, identity: Identity) -> Identity:
         self.created.append(identity)
         saved = replace(identity, identity_id=CREATED_IDENTITY_ID, created_at=TEST_NOW, updated_at=TEST_NOW)
         self.stored.append(saved)
         return saved
-
-    def update(self, identity: Identity) -> Identity:
-        self.updated.append(identity)
-        return identity
 
     def find_by_user_id(self, user_id: UserId) -> Identity | None:
         return next((identity for identity in self.stored if identity.user_id == user_id), None)
@@ -68,15 +62,3 @@ class GetIdentityPortStub(GetIdentityPort):
         if self.output is None:
             raise IdentityNotFoundError(f"no identity {identity_id!r}")
         return self.output
-
-
-@dataclass
-class LinkPersonToIdentityPortStub(LinkPersonToIdentityPort):
-    failing_identity_ids: frozenset[IdentityId] = frozenset()
-    received: list[LinkPersonToIdentityInputValue] = field(default_factory=list)
-
-    def handle(self, link_person_to_identity_input_value: LinkPersonToIdentityInputValue) -> Identity:
-        self.received.append(link_person_to_identity_input_value)
-        if link_person_to_identity_input_value.identity_id in self.failing_identity_ids:
-            raise IdentityNotFoundError(f"no identity {link_person_to_identity_input_value.identity_id!r}")
-        return create_identity(identity_id=link_person_to_identity_input_value.identity_id, person_id=link_person_to_identity_input_value.person_id)
