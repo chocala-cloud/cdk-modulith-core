@@ -9,7 +9,7 @@ from aws_cdk.assertions import Template
 from infra.stacks.person_data_stack import PersonDataStack
 from infra.stacks.person_stack import PersonStack
 from modulith_core.identity.lambdas import create_identity_function, get_identity_function, link_person_to_identity_function
-from modulith_core.person.lambdas import create_person_function
+from modulith_core.person.lambdas import http_function
 from tests.support.aws import TEST_REGION
 from tests.support.cdk_app import create_app
 from tests.support.containers import DynamoDbLocal, TableStream, WireMock
@@ -75,4 +75,4 @@ def _clear_wiring() -> None:
     create_identity_function._build_port.cache_clear()
     get_identity_function._build_port.cache_clear()
     link_person_to_identity_function._build_port.cache_clear()
-    create_person_function._build_port.cache_clear()
+    http_function._build_port.cache_clear()

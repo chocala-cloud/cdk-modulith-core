@@ -3,6 +3,8 @@ from pathlib import Path
 from typing import Any
 
 from aws_cdk import Duration, RemovalPolicy, Stack, Tags
+from aws_cdk.aws_apigatewayv2 import HttpApi, HttpAuthorizer, HttpMethod, HttpRouteKey
+from aws_cdk.aws_apigatewayv2_integrations import HttpLambdaIntegration
 from aws_cdk.aws_dynamodb import ITableV2
 from aws_cdk.aws_iam import PolicyStatement, Role, ServicePrincipal
 from aws_cdk.aws_lambda import Architecture, Code, Function, LoggingFormat, Runtime
@@ -13,6 +15,7 @@ from aws_cdk.aws_ssm import StringParameter
 from constructs import Construct
 
 from infra.config.environment import EnvironmentConfig
+from infra.web_api_route import WebApiRoute
 
 
 class PersonStack(Stack):
@@ -43,7 +46,7 @@ class PersonStack(Stack):
             function_name=f"modulith-core-person-create-person-{slug}",
             runtime=Runtime.PYTHON_3_14,
             architecture=Architecture.ARM_64,
-            handler="modulith_core.person.lambdas.create_person_function.handler",
+            handler="modulith_core.person.lambdas.http_function.handler",
             code=Code.from_asset(str(code_path)),
             memory_size=1024,
             timeout=Duration.seconds(10),
@@ -55,12 +58,7 @@ class PersonStack(Stack):
             PolicyStatement(actions=["dynamodb:GetItem", "dynamodb:PutItem"], resources=[persons_table.table_arn])
         )
 
-        StringParameter(
-            self,
-            "CreatePersonFunctionArnParameter",
-            parameter_name=f"/avila-labs/{slug}/cdk-modulith-core/person/create-person-function-arn",
-            string_value=create_person_function.function_arn,
-        )
+        self._add_web_api_routes(environment_config, create_person_function)
 
         self._add_person_events_pipe(environment_config, persons_table)
 
@@ -70,6 +68,26 @@ class PersonStack(Stack):
         Tags.of(self).add("Environment", environment_config.env)
         Tags.of(self).add("ManagedBy", "cdk")
         Tags.of(self).add("Module", "person")
+
+    def _add_web_api_routes(self, environment_config: EnvironmentConfig, create_person_function: Function) -> None:
+        slug = environment_config.env_slug
+        api_id = StringParameter.value_for_string_parameter(self, f"/avila-labs/{slug}/cdk-bff-subscriptions/web-api/api-id")
+        session_authorizer_id = StringParameter.value_for_string_parameter(
+            self, f"/avila-labs/{slug}/cdk-bff-subscriptions/web-api/session-authorizer-id"
+        )
+        web_api = HttpApi.from_http_api_attributes(self, "WebApi", http_api_id=api_id)
+        session_authorizer = HttpAuthorizer.from_http_authorizer_attributes(
+            self, "SessionAuthorizer", authorizer_id=session_authorizer_id, authorizer_type="CUSTOM"
+        )
+
+        WebApiRoute(
+            self,
+            "CreatePersonRoute",
+            http_api=web_api,
+            route_key=HttpRouteKey.with_("/v1/people", HttpMethod.POST),
+            integration=HttpLambdaIntegration("CreatePersonIntegration", create_person_function),
+            authorizer=session_authorizer,
+        )
 
     def _add_person_events_pipe(self, environment_config: EnvironmentConfig, persons_table: ITableV2) -> None:
         slug = environment_config.env_slug

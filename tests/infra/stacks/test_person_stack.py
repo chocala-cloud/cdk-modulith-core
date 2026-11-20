@@ -33,6 +33,11 @@ _TABLE_ARN = _data_output("PublishOutputFnGetAttPersonsTable4C33BA26Arn619E8815"
 _TABLE_NAME = _data_output("PublishOutputRefPersonsTable4C33BA26A9C8A979")
 _STREAM_ARN = _data_output("PublishOutputFnGetAttPersonsTable4C33BA26StreamArn13AFC611")
 _BUS_ARN = {"Ref": "SsmParameterValueavilalabsdevelopmentcdkplatforminfraeventsbusarnC96584B6F00A464EAD1953AFF4B05118Parameter"}
+_WEB_API_ID = {"Ref": "SsmParameterValueavilalabsdevelopmentcdkbffsubscriptionswebapiapiidC96584B6F00A464EAD1953AFF4B05118Parameter"}
+_SESSION_AUTHORIZER_ID = {
+    "Ref": "SsmParameterValueavilalabsdevelopmentcdkbffsubscriptionswebapisessionauthorizeridC96584B6F00A464EAD1953AFF4B05118Parameter"
+}
+_CREATE_PERSON_FUNCTION_ARN = {"Fn::GetAtt": ["CreatePersonFunctionF50B44AE", "Arn"]}
 _DEAD_LETTER_QUEUE_ARN = {"Fn::GetAtt": ["PersonEventsDeadLetterQueue01901C3D", "Arn"]}
 
 
@@ -60,8 +65,9 @@ def _resource(template: Template, resource_type: str, logical_id: str) -> Mappin
     return resources[logical_id]
 
 
-def _parameters(template: Template) -> dict[str, Any]:
-    return {resource["Properties"]["Name"]: resource["Properties"]["Value"] for resource in template.find_resources("AWS::SSM::Parameter").values()}
+def _parameter_defaults(template: Template) -> set[str]:
+    parameters = template.to_json()["Parameters"]
+    return {parameter["Default"] for name, parameter in parameters.items() if name != "BootstrapVersion"}
 
 
 @pytest.fixture
@@ -84,7 +90,7 @@ def test_a_persons_table_without_a_stream_is_refused(tmp_path: Path) -> None:
         PersonStack(app, "ModulithCorePerson-development", environment_config=config, env=env, code_path=tmp_path, persons_table=table)
 
 
-def test_owns_the_function_the_pipe_and_the_parameter(dev: Template) -> None:
+def test_owns_the_function_the_pipe_and_the_route(dev: Template) -> None:
     dev.resource_count_is("AWS::Lambda::Function", 1)
     dev.resource_count_is("AWS::IAM::Role", 2)
     dev.resource_count_is("AWS::IAM::Policy", 2)
@@ -92,8 +98,16 @@ def test_owns_the_function_the_pipe_and_the_parameter(dev: Template) -> None:
     dev.resource_count_is("AWS::SQS::Queue", 1)
     dev.resource_count_is("AWS::SQS::QueuePolicy", 1)
     dev.resource_count_is("AWS::Pipes::Pipe", 1)
-    dev.resource_count_is("AWS::SSM::Parameter", 1)
-    dev.resource_count_is("AWS::Lambda::Permission", 0)
+    dev.resource_count_is("AWS::ApiGatewayV2::Route", 1)
+    dev.resource_count_is("AWS::ApiGatewayV2::Integration", 1)
+    dev.resource_count_is("AWS::Lambda::Permission", 1)
+    dev.resource_count_is("AWS::SSM::Parameter", 0)
+
+
+def test_routes_on_the_bff_web_api_without_creating_an_api_or_an_authorizer(dev: Template) -> None:
+    dev.resource_count_is("AWS::ApiGatewayV2::Api", 0)
+    dev.resource_count_is("AWS::ApiGatewayV2::Authorizer", 0)
+    dev.resource_count_is("AWS::ApiGatewayV2::Stage", 0)
 
 
 def test_create_person_runs_the_person_artifact_on_python_314_arm64(dev: Template) -> None:
@@ -101,7 +115,7 @@ def test_create_person_runs_the_person_artifact_on_python_314_arm64(dev: Templat
         "AWS::Lambda::Function",
         {
             "FunctionName": "modulith-core-person-create-person-development",
-            "Handler": "modulith_core.person.lambdas.create_person_function.handler",
+            "Handler": "modulith_core.person.lambdas.http_function.handler",
             "Runtime": "python3.14",
             "Architectures": ["arm64"],
             "MemorySize": 1024,
@@ -201,21 +215,60 @@ def test_dead_letter_queue_refuses_insecure_transport(dev: Template) -> None:
     assert statements[0]["Condition"] == {"Bool": {"aws:SecureTransport": "false"}}
 
 
-def test_publishes_the_function_arn_and_nothing_else(dev: Template) -> None:
-    assert _parameters(dev) == {
-        "/avila-labs/development/cdk-modulith-core/person/create-person-function-arn": {"Fn::GetAtt": ["CreatePersonFunctionF50B44AE", "Arn"]},
+def test_create_person_route_sits_behind_the_session_authorizer(dev: Template) -> None:
+    route = _resource(dev, "AWS::ApiGatewayV2::Route", "CreatePersonRouteDE15B8AA")["Properties"]
+
+    assert route == {
+        "ApiId": _WEB_API_ID,
+        "AuthorizationType": "CUSTOM",
+        "AuthorizerId": _SESSION_AUTHORIZER_ID,
+        "RouteKey": "POST /v1/people",
+        "Target": {"Fn::Join": ["", ["integrations/", {"Ref": "CreatePersonRouteCreatePersonIntegration738C4D51"}]]},
     }
 
 
-def test_production_publishes_its_own_parameter(prod: Template) -> None:
-    assert set(_parameters(prod)) == {"/avila-labs/production/cdk-modulith-core/person/create-person-function-arn"}
+def test_every_route_needs_an_authorizer(dev: Template) -> None:
+    routes = dev.find_resources("AWS::ApiGatewayV2::Route")
+    assert routes, "no route in the template: the authorizer check would be vacuous"
+
+    assert {logical_id: route["Properties"]["AuthorizationType"] for logical_id, route in routes.items()} == dict.fromkeys(routes, "CUSTOM")
 
 
-def test_reads_the_bus_from_the_platform(dev: Template) -> None:
-    parameters = dev.to_json()["Parameters"]
+def test_create_person_integration_proxies_the_v2_payload_to_the_function(dev: Template) -> None:
+    integration = _resource(dev, "AWS::ApiGatewayV2::Integration", "CreatePersonRouteCreatePersonIntegration738C4D51")["Properties"]
 
-    assert {parameter["Default"] for name, parameter in parameters.items() if name != "BootstrapVersion"} == {
+    assert integration == {
+        "ApiId": _WEB_API_ID,
+        "IntegrationType": "AWS_PROXY",
+        "IntegrationUri": _CREATE_PERSON_FUNCTION_ARN,
+        "PayloadFormatVersion": "2.0",
+    }
+
+
+def test_only_the_web_api_people_path_can_invoke_create_person(dev: Template) -> None:
+    permission = _resource(dev, "AWS::Lambda::Permission", "CreatePersonRouteCreatePersonIntegrationPermission4281CBD0")["Properties"]
+
+    assert permission == {
+        "Action": "lambda:InvokeFunction",
+        "FunctionName": _CREATE_PERSON_FUNCTION_ARN,
+        "Principal": "apigateway.amazonaws.com",
+        "SourceArn": {"Fn::Join": ["", ["arn:aws:execute-api:eu-west-1:111111111111:", _WEB_API_ID, "/*/*/v1/people"]]},
+    }
+
+
+def test_reads_the_bus_and_the_web_api_from_ssm(dev: Template) -> None:
+    assert _parameter_defaults(dev) == {
         "/avila-labs/development/cdk-platform-infra/events/bus-arn",
+        "/avila-labs/development/cdk-bff-subscriptions/web-api/api-id",
+        "/avila-labs/development/cdk-bff-subscriptions/web-api/session-authorizer-id",
+    }
+
+
+def test_production_reads_its_own_parameters(prod: Template) -> None:
+    assert _parameter_defaults(prod) == {
+        "/avila-labs/production/cdk-platform-infra/events/bus-arn",
+        "/avila-labs/production/cdk-bff-subscriptions/web-api/api-id",
+        "/avila-labs/production/cdk-bff-subscriptions/web-api/session-authorizer-id",
     }
 
 
@@ -236,9 +289,8 @@ def test_every_handler_resolves_to_a_function(dev: Template) -> None:
         ("AWS::Logs::LogGroup", _TAG_LIST),
         ("AWS::SQS::Queue", _TAG_LIST),
         ("AWS::Pipes::Pipe", _TAG_MAP),
-        ("AWS::SSM::Parameter", _TAG_MAP),
     ],
-    ids=["function", "role", "log-group", "queue", "pipe", "parameter"],
+    ids=["function", "role", "log-group", "queue", "pipe"],
 )
 def test_resources_are_tagged(dev: Template, resource_type: str, tags: object) -> None:
     resources = dev.find_resources(resource_type)
@@ -256,12 +308,14 @@ def test_exposes_every_function_to_the_dashboard(tmp_path: Path) -> None:
 
 
 def test_logical_ids_never_change(dev: Template) -> None:
-    # Renaming a construct ID makes CloudFormation replace the resource, and a new function ARN breaks the BFF's route
+    # Renaming a construct ID makes CloudFormation replace the resource: a replaced route fails, its key already exists on the API
     assert set(dev.to_json()["Resources"]) == {
-        "CreatePersonFunctionArnParameterA0A6DC3B",
         "CreatePersonFunctionF50B44AE",
         "CreatePersonFunctionServiceRole00766BC1",
         "CreatePersonFunctionServiceRoleDefaultPolicy469DAA67",
+        "CreatePersonRouteCreatePersonIntegration738C4D51",
+        "CreatePersonRouteCreatePersonIntegrationPermission4281CBD0",
+        "CreatePersonRouteDE15B8AA",
         "PersonEventsDeadLetterQueue01901C3D",
         "PersonEventsDeadLetterQueuePolicyD8472CF7",
         "PersonEventsPipe",
