@@ -25,6 +25,7 @@ from modulith_core.person.domain.port.outbound.person_repository import PersonRe
 
 if TYPE_CHECKING:
     from mypy_boto3_dynamodb.service_resource import Table
+    from mypy_boto3_dynamodb.type_defs import GetItemOutputTableTypeDef
 
 
 def _now() -> datetime:
@@ -42,15 +43,15 @@ class DynamoDbPersonRepository(PersonRepository):
         try:
             self.table.put_item(Item=_to_item(created), ConditionExpression="attribute_not_exists(personId)")
         except self.table.meta.client.exceptions.ConditionalCheckFailedException:
-            return self._find_existing(person.identity_id)
+            return _to_own_person(person.identity_id, self._get_item(person.identity_id)["Item"])
         return created
 
-    def _find_existing(self, identity_id: IdentityId) -> Person:
-        person_id = _to_person_id(identity_id)
-        item = self.table.get_item(Key={"personId": person_id}, ConsistentRead=True)["Item"]
-        if item["identityId"] != identity_id:
-            raise PersonIdCollisionError(f"person {person_id!r} of identity {identity_id!r} belongs to identity {item['identityId']!r}")
-        return _to_person(item)
+    def find_by_identity_id(self, identity_id: IdentityId) -> Person | None:
+        item = self._get_item(identity_id).get("Item")
+        return None if item is None else _to_own_person(identity_id, item)
+
+    def _get_item(self, identity_id: IdentityId) -> GetItemOutputTableTypeDef:
+        return self.table.get_item(Key={"personId": _to_person_id(identity_id)}, ConsistentRead=True)
 
 
 def _to_person_id(identity_id: IdentityId) -> PersonId:
@@ -58,6 +59,12 @@ def _to_person_id(identity_id: IdentityId) -> PersonId:
     timestamp = ULID.from_str(identity_id).bytes[:6]
     randomness = hashlib.sha256(f"person:{identity_id}".encode()).digest()[:10]
     return PersonId(str(ULID.from_bytes(timestamp + randomness)))
+
+
+def _to_own_person(identity_id: IdentityId, item: Mapping[str, Any]) -> Person:
+    if item["identityId"] != identity_id:
+        raise PersonIdCollisionError(f"person {item['personId']!r} of identity {identity_id!r} belongs to identity {item['identityId']!r}")
+    return _to_person(item)
 
 
 def _to_item(person: Person) -> dict[str, Any]:

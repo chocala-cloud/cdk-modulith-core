@@ -1,6 +1,6 @@
 import json
 from collections.abc import Mapping
-from datetime import UTC, date, datetime
+from datetime import date
 from typing import Any
 
 from aws_lambda_powertools.event_handler import Response, content_types
@@ -9,12 +9,13 @@ from aws_lambda_powertools.utilities.parser.models import APIGatewayProxyEventV2
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, PastDate, ValidationError
 from pydantic.alias_generators import to_camel
 
+from modulith_core.person.adapter.inbound.http.person_body import to_person_body
+from modulith_core.person.adapter.inbound.http.user_context import UserContext
 from modulith_core.person.domain.model.person import (
     Address,
     AddressType,
     Gender,
     IdentityId,
-    Person,
     Phone,
     PhoneType,
     Salutation,
@@ -26,10 +27,6 @@ from modulith_core.person.domain.port.inbound.create_person_port import CreatePe
 _COUNTRY = r"^[A-Z]{2}$"  # ISO 3166-1 alpha-2
 _LOCALE = r"^[a-z]{2,3}(-([A-Z]{2}|[0-9]{3}))?$"  # BCP 47 language[-region]: es, es-ES, es-419
 _MAX_ITEMS = 10  # keeps the person's item far below DynamoDB's 400 KB
-
-
-class UserContext(BaseModel):
-    identity_id: str = Field(alias="identityId", min_length=1)
 
 
 class _Body(BaseModel):
@@ -85,7 +82,7 @@ def handle(event: dict[str, Any], port: CreatePersonPort) -> Response[str]:
         return _response(400, {"message": "invalid request body"})
 
     person = port.handle(_to_input_value(IdentityId(user_context.identity_id), body))
-    return _response(201, _to_body(person))
+    return _response(201, to_person_body(person))
 
 
 def _to_input_value(identity_id: IdentityId, body: CreatePersonBody) -> CreatePersonInputValue:
@@ -121,50 +118,5 @@ def _to_input_value(identity_id: IdentityId, body: CreatePersonBody) -> CreatePe
     )
 
 
-def _to_body(person: Person) -> dict[str, Any]:
-    return {
-        "personId": person.person_id,
-        "identityId": person.identity_id,
-        "firstName": person.first_name,
-        "middleName": person.middle_name,
-        "lastName": person.last_name,
-        "salutation": person.salutation,
-        "birthDate": _to_date(person.birth_date),
-        "gender": person.gender,
-        "locale": person.locale,
-        "nationality": person.nationality,
-        "externalId": person.external_id,
-        "email": person.email,
-        "travelDocs": [
-            {"type": document.type, "number": document.number, "country": document.country, "expirationDate": document.expiration_date.isoformat()}
-            for document in person.travel_docs
-        ],
-        "phones": [{"prefix": phone.prefix, "number": phone.number, "type": phone.type} for phone in person.phones],
-        "addresses": [
-            {
-                "type": address.type,
-                "street": address.street,
-                "apartment": address.apartment,
-                "city": address.city,
-                "state": address.state,
-                "postalCode": address.postal_code,
-                "country": address.country,
-            }
-            for address in person.addresses
-        ],
-        "status": person.status.value,
-        "createdAt": _to_timestamp(person.created_at),
-        "updatedAt": _to_timestamp(person.updated_at),
-    }
-
-
 def _response(status_code: int, body: Mapping[str, Any]) -> Response[str]:
     return Response(status_code=status_code, content_type=content_types.APPLICATION_JSON, body=json.dumps(body))
-
-
-def _to_date(value: date | None) -> str | None:
-    return None if value is None else value.isoformat()
-
-
-def _to_timestamp(value: datetime | None) -> str | None:
-    return None if value is None else value.astimezone(UTC).isoformat(timespec="milliseconds").replace("+00:00", "Z")

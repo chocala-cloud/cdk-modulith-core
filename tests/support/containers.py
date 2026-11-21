@@ -41,6 +41,14 @@ class DynamoDbLocal:
     def endpoint(self) -> str:
         return f"http://{self._container.get_container_host_ip()}:{self._container.get_exposed_port(_DYNAMODB_LOCAL_PORT)}"
 
+    @property
+    def endpoint_from_containers(self) -> str:
+        # Another container reaches it on the bridge network: the published port is the host's, not theirs
+        container = self._container.get_wrapped_container()
+        container.reload()
+        (network,) = container.attrs["NetworkSettings"]["Networks"].values()
+        return f"http://{network['IPAddress']}:{_DYNAMODB_LOCAL_PORT}"
+
     @cached_property
     def _resource(self) -> DynamoDBServiceResource:
         return create_dynamodb_resource(self.endpoint)

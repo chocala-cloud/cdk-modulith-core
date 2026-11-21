@@ -1,3 +1,5 @@
+import copy
+from collections.abc import Iterator
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING, Any
@@ -7,7 +9,7 @@ import pytest
 from modulith_core.person.adapter.outbound.dynamodb.dynamodb_person_repository import DynamoDbPersonRepository
 from modulith_core.person.domain.model.errors import PersonIdCollisionError
 from modulith_core.person.domain.model.person import Address, AddressType, IdentityId, Person
-from tests.support.factory.person import TEST_MINIMAL_PERSON, TEST_NOW, TEST_PERSON, unsaved
+from tests.support.factory.person import TEST_IDENTITY_ID, TEST_MINIMAL_PERSON, TEST_NOW, TEST_PERSON, unsaved
 from tests.support.fixtures import load_json
 
 if TYPE_CHECKING:
@@ -16,6 +18,21 @@ if TYPE_CHECKING:
 pytestmark = pytest.mark.integration
 
 _WITH_A_BARE_ADDRESS = replace(TEST_MINIMAL_PERSON, addresses=(Address(type=AddressType.WORK, street="Gran Vía 28", city="Madrid", country="ES"),))
+_GET_ITEM_PARAMS_EVENT = "provide-client-params.dynamodb.GetItem"
+
+
+@pytest.fixture
+def sent_get_items(persons_table: Table) -> Iterator[list[dict[str, Any]]]:
+    # The client is shared by the whole run: a hook left registered would record every later test's reads
+    sent: list[dict[str, Any]] = []
+    events = persons_table.meta.client.meta.events
+
+    def record(params: dict[str, Any], **_: Any) -> None:
+        sent.append(copy.deepcopy(params))
+
+    events.register(_GET_ITEM_PARAMS_EVENT, record, unique_id="sent-get-items")
+    yield sent
+    events.unregister(_GET_ITEM_PARAMS_EVENT, unique_id="sent-get-items")
 
 
 def _repository(table: Table) -> DynamoDbPersonRepository:
@@ -120,3 +137,49 @@ def test_create_refuses_the_person_of_another_identity_at_the_derived_id(persons
         _repository(persons_table).create(unsaved(TEST_PERSON))
 
     assert persons_table.scan()["Items"] == [_load_item("ana_of_another_identity.json")]
+
+
+@pytest.mark.parametrize(
+    "person",
+    [
+        pytest.param(TEST_PERSON, marks=pytest.mark.dynamodb_items("persons", "ana.json"), id="everything-told"),
+        pytest.param(TEST_MINIMAL_PERSON, marks=pytest.mark.dynamodb_items("persons", "ana_minimal.json"), id="only-the-required"),
+        pytest.param(_WITH_A_BARE_ADDRESS, marks=pytest.mark.dynamodb_items("persons", "ana_bare_address.json"), id="bare-address"),
+    ],
+)
+def test_find_by_identity_id_returns_the_stored_person(persons_table: Table, person: Person) -> None:
+    found = _repository(persons_table).find_by_identity_id(TEST_IDENTITY_ID)
+
+    assert found == person
+
+
+@pytest.mark.dynamodb_items("persons", "luis.json")
+def test_find_by_identity_id_returns_none_when_the_identity_has_no_person(persons_table: Table) -> None:
+    found = _repository(persons_table).find_by_identity_id(TEST_IDENTITY_ID)
+
+    assert found is None
+
+
+def test_find_by_identity_id_returns_the_person_right_after_its_creation(persons_table: Table) -> None:
+    repository = _repository(persons_table)
+    created = repository.create(unsaved(TEST_PERSON))
+
+    found = repository.find_by_identity_id(TEST_IDENTITY_ID)
+
+    assert found == created
+
+
+def test_find_by_identity_id_reads_strongly_consistent(persons_table: Table, sent_get_items: list[dict[str, Any]]) -> None:
+    _repository(persons_table).find_by_identity_id(TEST_IDENTITY_ID)
+
+    assert sent_get_items == [{"TableName": "persons", "Key": {"personId": "01JC5Z8Y6QXD2PHWEXH1FBKA6G"}, "ConsistentRead": True}]
+
+
+# The fixture simulates an 80-bit hash collision: the derived key already holds another identity's person
+@pytest.mark.dynamodb_items("persons", "ana_of_another_identity.json")
+def test_find_by_identity_id_refuses_the_person_of_another_identity_at_the_derived_id(persons_table: Table) -> None:
+    with pytest.raises(
+        PersonIdCollisionError,
+        match=r"^person '01JC5Z8Y6QXD2PHWEXH1FBKA6G' of identity '01JC5Z8Y6Q7K3M2N1P0R9S8T7V' belongs to identity '01JC5Z8Y6QOTHERIDENTITYZZZ'$",
+    ):
+        _repository(persons_table).find_by_identity_id(TEST_IDENTITY_ID)
