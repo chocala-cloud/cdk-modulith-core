@@ -14,34 +14,33 @@ if TYPE_CHECKING:
 pytestmark = pytest.mark.integration
 
 
-@pytest.mark.dynamodb_items("identities", "ana.json")
-def test_dynamodb_items_are_in_the_table_when_the_test_starts(identities_table: Table) -> None:
-    items = identities_table.scan()["Items"]
+@pytest.mark.dynamodb_items("persons", "ana.json")
+def test_dynamodb_items_are_in_the_table_when_the_test_starts(persons_table: Table) -> None:
+    items = persons_table.scan()["Items"]
 
-    assert items == load_json("integration", "dynamodb", "identities", "ana.json")
+    assert items == load_json("integration", "dynamodb", "persons", "ana.json")
 
 
 def test_reset_empties_every_table(dynamodb: DynamoDbLocal) -> None:
-    dynamodb.load_items("identities", build_fixture_path("integration", "dynamodb", "identities", "ana.json"))
     dynamodb.load_items("persons", build_fixture_path("integration", "dynamodb", "persons", "ana.json"))
 
     dynamodb.reset()
 
-    assert (dynamodb.table("identities").scan()["Items"], dynamodb.table("persons").scan()["Items"]) == ([], [])
+    assert dynamodb.table("persons").scan()["Items"] == []
 
 
 def test_load_items_of_a_missing_file_fails_with_its_path(dynamodb: DynamoDbLocal) -> None:
-    missing = build_fixture_path("integration", "dynamodb", "identities", "nobody.json")
+    missing = build_fixture_path("integration", "dynamodb", "persons", "nobody.json")
 
-    with pytest.raises(FileNotFoundError, match=r"identities/nobody\.json"):
-        dynamodb.load_items("identities", missing)
+    with pytest.raises(FileNotFoundError, match=r"persons/nobody\.json"):
+        dynamodb.load_items("persons", missing)
 
 
 def test_load_items_of_an_invalid_item_fails_with_its_path(dynamodb: DynamoDbLocal) -> None:
-    invalid = build_fixture_path("integration", "dynamodb", "identities", "without_key.json")
+    invalid = build_fixture_path("integration", "dynamodb", "persons", "without_key.json")
 
-    with pytest.raises(ClientError, match=r"identities/without_key\.json"):
-        dynamodb.load_items("identities", invalid)
+    with pytest.raises(ClientError, match=r"persons/without_key\.json"):
+        dynamodb.load_items("persons", invalid)
 
 
 def test_load_stubs_of_a_rejected_mapping_fails_with_its_path(wiremock: WireMock) -> None:

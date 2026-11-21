@@ -14,12 +14,7 @@ paths:
 - Never rename or remove a published parameter without updating its consumers first.
 - No CloudFormation exports (`CfnOutput(export_name=...)`) for values other repos consume.
 
-| Direction | Path                                                                             | Consumer / producer   |
-| --------- | -------------------------------------------------------------------------------- | --------------------- |
-| reads     | `/avila-labs/<env-slug>/cdk-platform-infra/cognito/user-pool-id`                 | cdk-platform-infra    |
-| reads     | `/avila-labs/<env-slug>/cdk-platform-infra/cognito/user-pool-arn`                | cdk-platform-infra    |
-| reads     | `/avila-labs/<env-slug>/cdk-bff-subscriptions/web-api/api-id`                    | cdk-bff-subscriptions |
-| reads     | `/avila-labs/<env-slug>/cdk-bff-subscriptions/web-api/session-authorizer-id`     | cdk-bff-subscriptions |
-| publishes | `/avila-labs/<env-slug>/cdk-modulith-core/identity/identities-table-arn`         | cdk-bff-subscriptions |
-| publishes | `/avila-labs/<env-slug>/cdk-modulith-core/identity/create-identity-function-arn` | cdk-bff-subscriptions |
-| publishes | `/avila-labs/<env-slug>/cdk-modulith-core/identity/get-identity-function-arn`    | cdk-bff-subscriptions |
+| Direction | Path                                                                         | Consumer / producer   |
+| --------- | ---------------------------------------------------------------------------- | --------------------- |
+| reads     | `/avila-labs/<env-slug>/cdk-bff-subscriptions/web-api/api-id`                | cdk-bff-subscriptions |
+| reads     | `/avila-labs/<env-slug>/cdk-bff-subscriptions/web-api/session-authorizer-id` | cdk-bff-subscriptions |

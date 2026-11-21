@@ -11,7 +11,6 @@ from aws_cdk.assertions import Template
 from testcontainers.core.container import DockerContainer
 from testcontainers.core.wait_strategies import LogMessageWaitStrategy
 
-from infra.stacks.identity_data_stack import IdentityDataStack
 from infra.stacks.person_data_stack import PersonDataStack
 from tests.support.aws import create_dynamodb_client, create_dynamodb_resource
 from tests.support.cdk_app import create_app
@@ -21,13 +20,13 @@ if TYPE_CHECKING:
     from mypy_boto3_dynamodb import DynamoDBServiceResource
     from mypy_boto3_dynamodb.service_resource import Table
 
-TableName = Literal["identities", "persons"]
+TableName = Literal["persons"]
 
 DYNAMODB_LOCAL_IMAGE = "amazon/dynamodb-local:3.3.2"
 WIREMOCK_IMAGE = "wiremock/wiremock:3.13.1"
 _DYNAMODB_LOCAL_PORT = 8000
 _WIREMOCK_PORT = 8080
-_TABLE_NAMES: tuple[TableName, ...] = ("identities", "persons")
+_TABLE_NAMES: tuple[TableName, ...] = ("persons",)
 
 
 class DynamoDbLocal:
@@ -102,7 +101,6 @@ def _build_data_stacks() -> dict[TableName, Stack]:
     config = create_config()
     env = Environment(account=TEST_ACCOUNT, region=config.region)
     return {
-        "identities": IdentityDataStack(app, f"ModulithCoreIdentityData-{config.env_slug}", environment_config=config, env=env),
         "persons": PersonDataStack(app, f"ModulithCorePersonData-{config.env_slug}", environment_config=config, env=env),
     }
 

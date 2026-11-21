@@ -70,9 +70,8 @@ import-linter keeps the layers independent of each other, and `tests.unit` free 
 
 - **Never build an incoming event in Python**: load `tests/<layer>/fixtures/events/*.json`. A test may only
   replace `body` with a body from a cases file (`create_person_*_bodies.json`) or fill in a value generated
-  earlier in the same test (the authorizer's `identityId` after a sign-up). `tests/integration/test_event_fixtures.py`
-  validates every event fixture against its model (`http_api_v2`, `invoke_create_identity`); a fixture
-  invalid on purpose is registered there and must fail its model.
+  earlier in the same test. `tests/integration/test_event_fixtures.py` validates every event fixture against
+  its model (`http_api_v2`).
 - **Outputs are compared against JSON** in `tests/<layer>/fixtures/responses/`; an HTTP response is compared
   with its `body` parsed (`to_json_response`). Integration compares by equality. Functional uses
   `assert_matches`, where `"<ulid>"` and `"<timestamp>"` stand for what the app generates, and nothing else.
@@ -123,8 +122,8 @@ import-linter keeps the layers independent of each other, and `tests.unit` free 
 
 ## Not covered locally
 
-Verified after `make deploy-dev`, never claimed by a local test: IAM enforcement; `AdminGetUser` against
-the real user pool; the routes on the BFF's web API to these Lambdas.
+Verified after `make deploy-dev`, never claimed by a local test: IAM enforcement; the routes on the BFF's
+web API to these Lambdas.
 
 ## Red tests, coverage and mutation
 

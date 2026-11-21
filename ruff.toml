@@ -1,6 +1,6 @@
 line-length = 150
 target-version = "py314"
-src = ["modules/identity/src", "modules/person/src", "infra", "tests"]
+src = ["modules/person/src", "infra", "tests"]
 
 [lint]
 select = ["E", "F", "I", "N", "B", "UP", "SIM", "RUF", "PT", "ANN", "S", "C901", "PLR"]

@@ -17,7 +17,7 @@ pytestmark = pytest.mark.packaging
 _ROOT = Path(__file__).resolve().parents[2]
 _DIST = _ROOT / "dist"
 _LAMBDA_IMAGE = "public.ecr.aws/lambda/python:3.14"
-_MODULES = ["identity", "person"]
+_MODULES = ["person"]
 # A cold start under QEMU (CI runs the arm64 image on x86) takes far longer than on arm64
 _INVOKE_TIMEOUT_SECONDS = 120
 # The runtime drops AWS_REGION passed with --env; boto3 reads AWS_DEFAULT_REGION
@@ -107,15 +107,6 @@ def _start_runtime(module: str, handler: str, environment: Mapping[str, str]) ->
         subprocess.run([docker, "rm", "--force", container], capture_output=True, check=False)
 
 
-@pytest.fixture
-def identity_runtime() -> Iterator[str]:
-    yield from _start_runtime(
-        "identity",
-        "modulith_core.identity.lambdas.create_identity_function.handler",
-        {"IDENTITIES_TABLE_NAME": "identities", "USER_POOL_ID": "eu-west-1_Test"},
-    )
-
-
 @pytest.mark.parametrize("module", _MODULES)
 def test_artifact_ships_only_its_module(module: str) -> None:
     package = _package(module)
@@ -163,17 +154,6 @@ def test_unzipped_artifact_fits_the_lambda_limit(module: str) -> None:
 @pytest.fixture
 def person_runtime() -> Iterator[str]:
     yield from _start_runtime("person", "modulith_core.person.lambdas.http_function.handler", {"PERSONS_TABLE_NAME": "persons"})
-
-
-def test_create_identity_rejects_a_bad_payload_inside_the_lambda_runtime(identity_runtime: str) -> None:
-    # Fails validation before any AWS call: proves the artifact imports and wires without a network
-    event = load_event("packaging", "invoke_create_identity")
-    del event["username"]
-
-    response = _invoke(identity_runtime, event)
-
-    assert response["errorType"] == "ValidationError"
-    assert "username" in response["errorMessage"]
 
 
 def test_create_person_rejects_a_bad_body_inside_the_lambda_runtime(person_runtime: str) -> None:
