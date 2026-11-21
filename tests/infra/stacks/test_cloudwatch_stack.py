@@ -9,8 +9,6 @@ from aws_cdk.assertions import Template
 
 from infra.config.environment import EnvironmentConfig
 from infra.stacks.cloudwatch_stack import CloudWatchStack
-from infra.stacks.identity_data_stack import IdentityDataStack
-from infra.stacks.identity_stack import IdentityStack
 from infra.stacks.person_data_stack import PersonDataStack
 from infra.stacks.person_stack import PersonStack
 from tests.support.cdk_app import create_app
@@ -19,23 +17,12 @@ from tests.support.factory.config import TEST_ACCOUNT, create_config
 pytestmark = pytest.mark.infra
 
 _DASHBOARD = "LambdaDashboard37109804"
-_CREATE_IDENTITY = "<ModulithCoreIdentity-development:eu-west-1:PublishOutputRefCreateIdentityFunction577A0C34556757F3>"
-_GET_IDENTITY = "<ModulithCoreIdentity-development:eu-west-1:PublishOutputRefGetIdentityFunction072F42AE1E7C29EA>"
 _CREATE_PERSON = "<ModulithCorePerson-development:eu-west-1:PublishOutputRefCreatePersonFunctionF50B44AEE36399A1>"
 
 
 def _synth(config: EnvironmentConfig, code_path: Path) -> Template:
     app = create_app()
     env = Environment(account=TEST_ACCOUNT, region=config.region)
-    identity_data = IdentityDataStack(app, f"ModulithCoreIdentityData-{config.env_slug}", environment_config=config, env=env)
-    identity = IdentityStack(
-        app,
-        f"ModulithCoreIdentity-{config.env_slug}",
-        environment_config=config,
-        env=env,
-        code_path=code_path,
-        identities_table=identity_data.identities_table,
-    )
     person_data = PersonDataStack(app, f"ModulithCorePersonData-{config.env_slug}", environment_config=config, env=env)
     person = PersonStack(
         app,
@@ -50,7 +37,7 @@ def _synth(config: EnvironmentConfig, code_path: Path) -> Template:
         f"ModulithCoreCloudWatch-{config.env_slug}",
         environment_config=config,
         env=env,
-        functions=(*identity.functions, *person.functions),
+        functions=person.functions,
     )
     return Template.from_stack(stack)
 
@@ -135,11 +122,7 @@ def test_dashboard_adapts_the_period_to_the_time_range(dev: Template) -> None:
 def test_dashboard_draws_errors_duration_invocations_and_concurrency_of_every_function(dev: Template) -> None:
     widgets = _read_dashboard_body(dev)["widgets"]
 
-    assert widgets == [
-        *_build_row(_CREATE_IDENTITY, 0),
-        *_build_row(_GET_IDENTITY, 7),
-        *_build_row(_CREATE_PERSON, 14),
-    ]
+    assert widgets == _build_row(_CREATE_PERSON, 0)
 
 
 def test_dashboard_is_tagged(dev: Template) -> None:

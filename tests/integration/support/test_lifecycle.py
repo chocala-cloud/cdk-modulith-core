@@ -22,12 +22,11 @@ def test_dynamodb_items_are_in_the_table_when_the_test_starts(persons_table: Tab
 
 
 def test_reset_empties_every_table(dynamodb: DynamoDbLocal) -> None:
-    dynamodb.load_items("identities", build_fixture_path("integration", "dynamodb", "identities", "ana.json"))
     dynamodb.load_items("persons", build_fixture_path("integration", "dynamodb", "persons", "ana.json"))
 
     dynamodb.reset()
 
-    assert (dynamodb.table("identities").scan()["Items"], dynamodb.table("persons").scan()["Items"]) == ([], [])
+    assert dynamodb.table("persons").scan()["Items"] == []
 
 
 def test_load_items_of_a_missing_file_fails_with_its_path(dynamodb: DynamoDbLocal) -> None:

@@ -9,7 +9,6 @@ include_external_packages = True
 name = Modules are independent
 type = independence
 modules =
-    modulith_core.identity
     modulith_core.person
 
 [importlinter:contract:domain]

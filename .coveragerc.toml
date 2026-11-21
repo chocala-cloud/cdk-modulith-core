@@ -1,5 +1,5 @@
 [run]
-source = ["modules/identity/src/modulith_core/identity", "modules/person/src/modulith_core/person", "infra"]
+source = ["modules/person/src/modulith_core/person", "infra"]
 branch = true
 omit = ["*/lambdas/*"]
 

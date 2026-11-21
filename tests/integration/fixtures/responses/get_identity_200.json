@@ -1,9 +1,0 @@
-{
-  "statusCode": 200,
-  "headers": { "Content-Type": "application/json" },
-  "body": {
-    "identityId": "01JC5Z8Y6Q7K3M2N1P0R9S8T7V",
-    "personId": "01JC5Z8Y6QA1B2C3D4E5F6G7H8",
-    "email": "ana@avila-labs.dev"
-  }
-}

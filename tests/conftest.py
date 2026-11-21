@@ -56,11 +56,6 @@ def _load_marked_fixtures(request: pytest.FixtureRequest) -> None:
 
 
 @pytest.fixture
-def identities_table(dynamodb: DynamoDbLocal) -> Table:
-    return dynamodb.table("identities")
-
-
-@pytest.fixture
 def persons_table(dynamodb: DynamoDbLocal) -> Table:
     return dynamodb.table("persons")
 
