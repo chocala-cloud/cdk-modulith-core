@@ -1,0 +1,43 @@
+{
+  "statusCode": 200,
+  "headers": { "Content-Type": "application/json" },
+  "isBase64Encoded": false,
+  "cookies": [],
+  "body": {
+    "personId": "01JC5Z8Y6QXD2PHWEXH1FBKA6G",
+    "identityId": "01JC5Z8Y6Q7K3M2N1P0R9S8T7V",
+    "firstName": "Ana",
+    "middleName": "María",
+    "lastName": "Ávila",
+    "salutation": "MS",
+    "birthDate": "1990-01-15",
+    "gender": "FEMALE",
+    "locale": "es-ES",
+    "nationality": "ES",
+    "externalId": "EXT12345",
+    "email": "ana@avila-labs.dev",
+    "travelDocs": [
+      {
+        "type": "PASSPORT",
+        "number": "PAA123456",
+        "country": "ES",
+        "expirationDate": "2030-12-31"
+      }
+    ],
+    "phones": [{ "prefix": "+34", "number": "612345678", "type": "MOBILE" }],
+    "addresses": [
+      {
+        "type": "HOME",
+        "street": "Calle Mayor 1",
+        "apartment": "3B",
+        "city": "Madrid",
+        "state": "Madrid",
+        "postalCode": "28013",
+        "country": "ES"
+      }
+    ],
+    "status": "active",
+    "createdAt": "2026-11-07T10:00:00.000Z",
+    "updatedAt": "2026-11-07T10:00:00.000Z"
+  }
+}

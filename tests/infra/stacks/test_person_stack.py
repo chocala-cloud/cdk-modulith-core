@@ -75,7 +75,7 @@ def prod(tmp_path: Path) -> Template:
     return _synth(create_config(env="PRODUCTION"), tmp_path)
 
 
-def test_owns_the_function_and_the_route_and_no_pipe(dev: Template) -> None:
+def test_owns_the_function_and_its_routes_and_no_pipe(dev: Template) -> None:
     dev.resource_count_is("AWS::Lambda::Function", 1)
     dev.resource_count_is("AWS::IAM::Role", 1)
     dev.resource_count_is("AWS::IAM::Policy", 1)
@@ -83,9 +83,9 @@ def test_owns_the_function_and_the_route_and_no_pipe(dev: Template) -> None:
     dev.resource_count_is("AWS::SQS::Queue", 0)
     dev.resource_count_is("AWS::SQS::QueuePolicy", 0)
     dev.resource_count_is("AWS::Pipes::Pipe", 0)
-    dev.resource_count_is("AWS::ApiGatewayV2::Route", 1)
-    dev.resource_count_is("AWS::ApiGatewayV2::Integration", 1)
-    dev.resource_count_is("AWS::Lambda::Permission", 1)
+    dev.resource_count_is("AWS::ApiGatewayV2::Route", 2)
+    dev.resource_count_is("AWS::ApiGatewayV2::Integration", 2)
+    dev.resource_count_is("AWS::Lambda::Permission", 2)
     dev.resource_count_is("AWS::SSM::Parameter", 0)
 
 
@@ -138,6 +138,18 @@ def test_create_person_route_sits_behind_the_session_authorizer(dev: Template) -
     }
 
 
+def test_get_person_route_sits_behind_the_session_authorizer(dev: Template) -> None:
+    route = _resource(dev, "AWS::ApiGatewayV2::Route", "GetPersonRoute6715CDBD")["Properties"]
+
+    assert route == {
+        "ApiId": _WEB_API_ID,
+        "AuthorizationType": "CUSTOM",
+        "AuthorizerId": _SESSION_AUTHORIZER_ID,
+        "RouteKey": "GET /v1/people/me",
+        "Target": {"Fn::Join": ["", ["integrations/", {"Ref": "GetPersonRouteGetPersonIntegrationCCB41B07"}]]},
+    }
+
+
 def test_every_route_needs_an_authorizer(dev: Template) -> None:
     routes = dev.find_resources("AWS::ApiGatewayV2::Route")
     assert routes, "no route in the template: the authorizer check would be vacuous"
@@ -156,6 +168,17 @@ def test_create_person_integration_proxies_the_v2_payload_to_the_function(dev: T
     }
 
 
+def test_get_person_integration_proxies_the_v2_payload_to_the_same_function(dev: Template) -> None:
+    integration = _resource(dev, "AWS::ApiGatewayV2::Integration", "GetPersonRouteGetPersonIntegrationCCB41B07")["Properties"]
+
+    assert integration == {
+        "ApiId": _WEB_API_ID,
+        "IntegrationType": "AWS_PROXY",
+        "IntegrationUri": _CREATE_PERSON_FUNCTION_ARN,
+        "PayloadFormatVersion": "2.0",
+    }
+
+
 def test_only_the_web_api_people_path_can_invoke_create_person(dev: Template) -> None:
     permission = _resource(dev, "AWS::Lambda::Permission", "CreatePersonRouteCreatePersonIntegrationPermission4281CBD0")["Properties"]
 
@@ -164,6 +187,17 @@ def test_only_the_web_api_people_path_can_invoke_create_person(dev: Template) ->
         "FunctionName": _CREATE_PERSON_FUNCTION_ARN,
         "Principal": "apigateway.amazonaws.com",
         "SourceArn": {"Fn::Join": ["", ["arn:aws:execute-api:eu-west-1:111111111111:", _WEB_API_ID, "/*/*/v1/people"]]},
+    }
+
+
+def test_only_the_web_api_people_me_path_can_invoke_the_function_for_get_person(dev: Template) -> None:
+    permission = _resource(dev, "AWS::Lambda::Permission", "GetPersonRouteGetPersonIntegrationPermissionB376246B")["Properties"]
+
+    assert permission == {
+        "Action": "lambda:InvokeFunction",
+        "FunctionName": _CREATE_PERSON_FUNCTION_ARN,
+        "Principal": "apigateway.amazonaws.com",
+        "SourceArn": {"Fn::Join": ["", ["arn:aws:execute-api:eu-west-1:111111111111:", _WEB_API_ID, "/*/*/v1/people/me"]]},
     }
 
 
@@ -223,5 +257,8 @@ def test_logical_ids_never_change(dev: Template) -> None:
         "CreatePersonRouteCreatePersonIntegration738C4D51",
         "CreatePersonRouteCreatePersonIntegrationPermission4281CBD0",
         "CreatePersonRouteDE15B8AA",
+        "GetPersonRoute6715CDBD",
+        "GetPersonRouteGetPersonIntegrationCCB41B07",
+        "GetPersonRouteGetPersonIntegrationPermissionB376246B",
         "PersonLambdaLogGroup97CBA32F",
     }

@@ -27,4 +27,6 @@ def fresh_wiring() -> Iterator[None]:
 
 
 def _clear_wiring() -> None:
-    http_function._build_port.cache_clear()
+    http_function._get_persons_table.cache_clear()
+    http_function._build_create_person_port.cache_clear()
+    http_function._build_get_person_port.cache_clear()

@@ -10,7 +10,9 @@ from typing import Any, NoReturn
 import httpx
 import pytest
 
-from tests.support.fixtures import load_event
+from tests.support.containers import DynamoDbLocal
+from tests.support.expected import to_json_response
+from tests.support.fixtures import load_event, load_response
 
 pytestmark = pytest.mark.packaging
 
@@ -152,8 +154,12 @@ def test_unzipped_artifact_fits_the_lambda_limit(module: str) -> None:
 
 
 @pytest.fixture
-def person_runtime() -> Iterator[str]:
-    yield from _start_runtime("person", "modulith_core.person.lambdas.http_function.handler", {"PERSONS_TABLE_NAME": "persons"})
+def person_runtime(dynamodb: DynamoDbLocal) -> Iterator[str]:
+    yield from _start_runtime(
+        "person",
+        "modulith_core.person.lambdas.http_function.handler",
+        {"PERSONS_TABLE_NAME": "persons", "DYNAMODB_ENDPOINT_URL": dynamodb.endpoint_from_containers},
+    )
 
 
 def test_create_person_rejects_a_bad_body_inside_the_lambda_runtime(person_runtime: str) -> None:
@@ -164,3 +170,10 @@ def test_create_person_rejects_a_bad_body_inside_the_lambda_runtime(person_runti
     response = _invoke(person_runtime, event)
 
     assert response["statusCode"] == 400
+
+
+@pytest.mark.dynamodb_items("persons", "ana.json")
+def test_get_person_reads_the_person_from_dynamodb_inside_the_lambda_runtime(person_runtime: str) -> None:
+    response = _invoke(person_runtime, load_event("packaging", "http_api_v2_get_person"))
+
+    assert to_json_response(response) == load_response("packaging", "get_person_200")

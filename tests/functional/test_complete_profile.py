@@ -17,6 +17,10 @@ pytestmark = [pytest.mark.functional, pytest.mark.usefixtures("environment")]
 _CREATE_PERSON_CONTEXT = create_lambda_context("modulith-core-person-create-person-development")
 
 
+def _get_person() -> dict[str, Any]:
+    return to_json_response(http_function.handler(load_event("functional", "http_api_v2_get_person"), _CREATE_PERSON_CONTEXT))
+
+
 def _create_person(barrier: threading.Barrier) -> dict[str, Any]:
     barrier.wait()
     return http_function.handler(load_event("functional", "http_api_v2_create_person"), _CREATE_PERSON_CONTEXT)
@@ -28,6 +32,17 @@ def test_complete_profile_creates_the_person_at_once(persons_table: Table) -> No
     assert_matches(response, load_response("functional", "create_person_201"))
     stored = persons_table.get_item(Key={"personId": response["body"]["personId"]})["Item"]
     assert stored["identityId"] == response["body"]["identityId"]
+
+
+def test_complete_profile_turns_the_missing_person_into_the_created_one_at_once() -> None:
+    before = _get_person()
+
+    created = to_json_response(http_function.handler(load_event("functional", "http_api_v2_create_person"), _CREATE_PERSON_CONTEXT))
+    after = _get_person()
+
+    assert before == load_response("functional", "get_person_404")
+    assert_matches(after, load_response("functional", "get_person_200"))
+    assert after["body"] == created["body"]
 
 
 def test_complete_profile_twice_returns_the_same_person(persons_table: Table) -> None:
@@ -42,7 +57,7 @@ def test_complete_profile_twice_returns_the_same_person(persons_table: Table) ->
 
 def test_complete_profile_twice_at_the_same_time_creates_one_person(persons_table: Table) -> None:
     # Wired before the threads start: boto3's default session is not thread-safe while it builds a client
-    http_function._build_port()
+    http_function._build_create_person_port()
     barrier = threading.Barrier(2)
 
     with ThreadPoolExecutor(max_workers=2) as executor:

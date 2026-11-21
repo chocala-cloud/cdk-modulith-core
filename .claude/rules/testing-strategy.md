@@ -13,7 +13,7 @@ approves its `cdk diff` (`workflow.md`).
 | Layer       | Directory / marker                  | What it tests                                                                                                                                  | Doubles                                                                                       |
 | ----------- | ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
 | unit        | `tests/unit` / `unit`               | use cases, services (`domain/service/`), models, config, pure helpers; **never a handler, never Docker**                                       | hand-written `Protocol` stubs from `tests/support/<module>/stubs.py`                          |
-| integration | `tests/integration` / `integration` | **one** adapter at its boundary: an inbound handler fed the AWS event with its use case stubbed, or an outbound adapter against its technology | inbound: the port stub behind `_build_port`, no container; outbound: DynamoDB Local, WireMock |
+| integration | `tests/integration` / `integration` | **one** adapter at its boundary: an inbound handler fed the AWS event with its use case stubbed, or an outbound adapter against its technology | inbound: a stubbed `_build_<use_case>_port`, no container; outbound: DynamoDB Local, WireMock |
 | functional  | `tests/functional` / `functional`   | end-to-end **business cases**, across modules when the case crosses them: real `AppConfig.load` → real adapters → handlers                     | the same containers; nothing of the app is stubbed                                            |
 | packaging   | `tests/packaging` / `packaging`     | each `dist/<module>/package`: only its module, no build dependencies, arm64, sizes, the Lambda runtime (RIE)                                   | Docker; `PACKAGING_REQUIRE=1` turns a skip into a failure                                     |
 | infra       | `tests/infra` / `infra`             | the synthesised templates and the validation in `infra/config/`                                                                                | none: synth is pure                                                                           |
@@ -57,7 +57,7 @@ import-linter keeps the layers independent of each other, and `tests.unit` free 
   | ------------------ | ----------------------------------------------------------------------------- | ----------------------- |
   | 1. Reset           | every table emptied (the tables stay); WireMock's mappings and requests reset | `tests/conftest.py`     |
   | 2. Load            | the files of `dynamodb_items` / `wiremock_stubs`                              | `tests/conftest.py`     |
-  | 3. Test setup      | environment variables, a stubbed `_build_port`                                | the test's own fixtures |
+  | 3. Test setup      | environment variables, a stubbed `_build_<use_case>_port`                     | the test's own fixtures |
   | 4. Run             | arrange / act / assert                                                        | the test                |
   | When the test ends | nothing: the data stays until the next reset, to inspect a failure            | —                       |
 
@@ -87,14 +87,14 @@ import-linter keeps the layers independent of each other, and `tests.unit` free 
 
 - Unit tests use hand-written stubs that subclass the port and record what they received.
   `unittest.mock` only to assert that something was **not** called.
-- An inbound integration test calls the Lambda's `handler` with `_build_port` replaced by
-  `monkeypatch.setattr(<lambda module>, "_build_port", lambda: stub)`.
+- An inbound integration test calls the Lambda's `handler` with the builder of its use case's port replaced by
+  `monkeypatch.setattr(<lambda module>, "_build_<use_case>_port", lambda: stub)`.
 - **Never mock a boto3 client** to assert what it sends: DynamoDB rejects what a mock accepts. Stateless
   calls go to the real client against WireMock; stateful ones to DynamoDB Local.
 - **The test tables come from the synthesised templates** (`tests/support/containers.py`): one source of truth
   for keys, indexes and streams.
 - `monkeypatch.setenv` only in `tests/functional`, where `os.environ` is the seam; a fixture clears each
-  Lambda's `_build_port` cache around every test.
+  Lambda's cached builders (`_build_<use_case>_port`, the shared table) around every test.
 
 ## Infra tests
 

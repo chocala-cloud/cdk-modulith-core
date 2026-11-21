@@ -22,7 +22,7 @@ _BARE_ADDRESS = Address(type=AddressType.WORK, street="Gran Vía 28", city="Madr
 
 
 def _wire(monkeypatch: pytest.MonkeyPatch, port: CreatePersonPortStub) -> CreatePersonPortStub:
-    monkeypatch.setattr(http_function, "_build_port", lambda: port)
+    monkeypatch.setattr(http_function, "_build_create_person_port", lambda: port)
     return port
 
 

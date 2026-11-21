@@ -83,3 +83,12 @@ class PersonStack(Stack):
             integration=HttpLambdaIntegration("CreatePersonIntegration", create_person_function),
             authorizer=session_authorizer,
         )
+
+        WebApiRoute(
+            self,
+            "GetPersonRoute",
+            http_api=web_api,
+            route_key=HttpRouteKey.with_("/v1/people/me", HttpMethod.GET),
+            integration=HttpLambdaIntegration("GetPersonIntegration", create_person_function),
+            authorizer=session_authorizer,
+        )
