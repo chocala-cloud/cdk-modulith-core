@@ -1,6 +1,6 @@
 # Modules
 
-This repo is a set of **independent modules** (identity, person, …). Each module is a uv workspace member
+This repo is a set of **independent modules** (person, …). Each module is a uv workspace member
 with one hexagonal Python package, its own stacks, its own DynamoDB tables and one Lambda per use case. It
 is deployed on its own.
 
@@ -23,8 +23,7 @@ is deployed on its own.
 - Its use-case Lambdas return a resource of their own, independent of the client.
 - A module **registers its own routes** on the web HTTP API of `cdk-bff-subscriptions`, from the API and
   authorizer IDs that repo publishes in SSM, with `WebApiRoute` (`infra/web_api_route.py`), which refuses
-  a route without an authorizer. Each module owns its path prefix (person: `/v1/people/*`). The identity
-  routes are still declared by the BFF, from the function ARNs this repo publishes.
+  a route without an authorizer. Each module owns its path prefix (person: `/v1/people/*`).
 - **Data rule:** what the user provides (a name, a contact email) comes in the body; facts about the user
   (`identityId`, `personId`, `orgId`, `role`) come only from the authorizer context
   (`requestContext.authorizer.lambda`). A `personId` that is missing, `null` or empty means "no person".

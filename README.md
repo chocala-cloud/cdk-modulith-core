@@ -5,10 +5,9 @@ package (`modulith_core.<module>`) with its own CDK stacks, DynamoDB tables and 
 deployed on its own. Modules never import each other; they talk through SSM parameters, function ARNs and
 events on the platform's event bus.
 
-| Module     | Owns                                                        |
-| ---------- | ----------------------------------------------------------- |
-| `identity` | `identities`: the Cognito user behind a sign-in, `Register` |
-| `person`   | `persons`: the person as the domain knows them              |
+| Module   | Owns                                           |
+| -------- | ---------------------------------------------- |
+| `person` | `persons`: the person as the domain knows them |
 
 ## Layout
 
