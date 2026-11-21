@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING, Any
 
 from ulid import ULID
 
-from modulith_core.person.domain.model.errors import PersonIdCollisionError
+from modulith_core.person.domain.model.errors import PersonAlreadyExistsError, PersonIdCollisionError
 from modulith_core.person.domain.model.person import (
     Address,
     AddressType,
@@ -42,8 +42,8 @@ class DynamoDbPersonRepository(PersonRepository):
         created = replace(person, person_id=_to_person_id(person.identity_id), created_at=now, updated_at=now)
         try:
             self.table.put_item(Item=_to_item(created), ConditionExpression="attribute_not_exists(personId)")
-        except self.table.meta.client.exceptions.ConditionalCheckFailedException:
-            return _to_own_person(person.identity_id, self._get_item(person.identity_id)["Item"])
+        except self.table.meta.client.exceptions.ConditionalCheckFailedException as error:
+            raise PersonAlreadyExistsError(f"identity {person.identity_id!r} already has a person") from error
         return created
 
     def find_by_identity_id(self, identity_id: IdentityId) -> Person | None:

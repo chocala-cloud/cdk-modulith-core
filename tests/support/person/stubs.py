@@ -1,5 +1,6 @@
 from dataclasses import dataclass, field, replace
 
+from modulith_core.person.domain.model.errors import PersonAlreadyExistsError
 from modulith_core.person.domain.model.person import IdentityId, Person
 from modulith_core.person.domain.port.inbound.create_person_port import CreatePersonInputValue, CreatePersonPort
 from modulith_core.person.domain.port.inbound.get_person_port import GetPersonInputValue, GetPersonPort
@@ -11,12 +12,12 @@ from tests.support.factory.person import TEST_NOW, TEST_PERSON, TEST_PERSON_ID
 class PersonRepositoryStub(PersonRepository):
     stored: list[Person] = field(default_factory=list)
     created: list[Person] = field(default_factory=list)
+    taken_identity_ids: frozenset[IdentityId] = frozenset()
 
     def create(self, person: Person) -> Person:
         self.created.append(person)
-        existing = self.find_by_identity_id(person.identity_id)
-        if existing is not None:
-            return existing
+        if person.identity_id in self.taken_identity_ids or self.find_by_identity_id(person.identity_id) is not None:
+            raise PersonAlreadyExistsError(f"identity {person.identity_id!r} already has a person")
         saved = replace(person, person_id=TEST_PERSON_ID, created_at=TEST_NOW, updated_at=TEST_NOW)
         self.stored.append(saved)
         return saved

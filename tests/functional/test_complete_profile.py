@@ -4,9 +4,10 @@ from typing import TYPE_CHECKING, Any
 
 import pytest
 
+from modulith_core.person.domain.model.errors import PersonIdCollisionError
 from modulith_core.person.lambdas import http_function
 from tests.support.expected import assert_matches, to_json_response
-from tests.support.fixtures import load_event, load_response
+from tests.support.fixtures import load_event, load_json, load_response
 from tests.support.lambda_context import create_lambda_context
 
 if TYPE_CHECKING:
@@ -53,6 +54,15 @@ def test_complete_profile_twice_returns_the_same_person(persons_table: Table) ->
     assert_matches(to_json_response(second), load_response("functional", "create_person_201"))
     assert to_json_response(second) == to_json_response(first)
     assert len(persons_table.scan()["Items"]) == 1
+
+
+# The fixture simulates an 80-bit hash collision: the derived key already holds another identity's person
+@pytest.mark.dynamodb_items("persons", "ana_of_another_identity.json")
+def test_complete_profile_never_returns_the_person_of_another_identity(persons_table: Table) -> None:
+    with pytest.raises(PersonIdCollisionError, match=r"belongs to identity '01JC5Z8Y6QOTHERIDENTITYZZZ'$"):
+        http_function.handler(load_event("functional", "http_api_v2_create_person"), _CREATE_PERSON_CONTEXT)
+
+    assert persons_table.scan()["Items"] == load_json("functional", "dynamodb", "persons", "ana_of_another_identity.json")
 
 
 def test_complete_profile_twice_at_the_same_time_creates_one_person(persons_table: Table) -> None:
