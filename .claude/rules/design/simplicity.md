@@ -1,5 +1,6 @@
 ---
 paths:
+  - "modules/**/*.py"
   - "infra/**/*.py"
   - "tests/**/*.py"
   - "app.py"
@@ -25,6 +26,8 @@ it.
   even at three.
 - Extraction names a step; it never hides one. A chain of helpers, each doing a third of one step, is
   not an extraction.
+- A function whose only job is to raise, or to build an exception, hides the `raise`: raise inline
+  (checked: `exception-factory`).
 
 ```python
 # ❌ extracted at the second use: the reader opens a helper to learn one parameter

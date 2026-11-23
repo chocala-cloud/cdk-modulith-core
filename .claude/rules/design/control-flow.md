@@ -1,5 +1,6 @@
 ---
 paths:
+  - "modules/**/*.py"
   - "infra/**/*.py"
   - "tests/**/*.py"
   - "app.py"
@@ -38,9 +39,10 @@ def __post_init__(self) -> None:
 | 3                            | only with a reason |
 | 4+                           | not allowed        |
 
-Enforced in `make check`: ruff `PLR1702` (more than 3 nested blocks), `C901` (cyclomatic complexity
-over 10) and complexipy (cognitive complexity over 15, the threshold core-subscriptions uses with PMD).
-They are the floor, not the target: depth 3 still needs a reason in review.
+Enforced on every edit (`python-tooling.md`) and in `make check`: ruff `PLR1702` (more than 3 nested
+blocks), `C901` (cyclomatic complexity over 10), `RET505`–`RET508` (an `else` after an exit) and
+complexipy (cognitive complexity over 10). They are the floor, not the target: depth 3 still needs a
+reason in review.
 
 Extract a function **only when it names a step** (`_require_domain`), never to hide one
 (`design/simplicity.md`).
@@ -52,7 +54,8 @@ guard clauses in a row.
 
 ## Comprehensions and lambdas
 
-- A comprehension has at most one `for` and one `if`. Nested comprehensions become a `for` loop.
+- A comprehension has at most one `for` and one `if`. Nested comprehensions become a `for` loop
+  (checked: `comprehension-shape`).
 - A comprehension or lambda never has side effects: no writes, no calls out, no `raise`.
 - When the code has to raise, skip or count, write a plain `for` with `if`.
 - One step per line, with named intermediate variables. If an expression needs a comment to be

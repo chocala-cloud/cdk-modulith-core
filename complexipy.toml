@@ -1,2 +1,2 @@
-paths = ["modules", "infra", "app.py"]
+paths = ["modules", "infra", "scripts", "app.py"]
 max-complexity-allowed = 10

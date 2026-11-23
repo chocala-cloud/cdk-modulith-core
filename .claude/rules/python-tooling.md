@@ -18,3 +18,9 @@ paths:
   `.importlinter` in the same change.
 - `mypy --strict` clean. A `# type: ignore[code]` needs a one-line reason on the same line.
 - `ruff format` and `ruff check` clean; line length 150.
+- After every Write/Edit of a `.py` file, `.claude/hooks/check-python.sh` (registered in the local
+  `.claude/settings.json`) formats it and runs ruff, complexipy, `scripts/check_conventions.py` and
+  import-linter. Its findings come back as a hook error: fix them before the next step. F401 and mypy
+  are left to `make check`.
+- `scripts/check_conventions.py` checks the design rules ruff cannot (`design/`); pre-commit runs it, so
+  CI does too.

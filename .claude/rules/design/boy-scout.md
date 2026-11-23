@@ -1,5 +1,6 @@
 ---
 paths:
+  - "modules/**/*.py"
   - "infra/**/*.py"
   - "tests/**/*.py"
   - "app.py"

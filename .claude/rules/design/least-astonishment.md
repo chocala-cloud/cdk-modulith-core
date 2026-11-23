@@ -1,5 +1,6 @@
 ---
 paths:
+  - "modules/**/*.py"
   - "infra/**/*.py"
   - "tests/**/*.py"
   - "app.py"
@@ -12,7 +13,8 @@ paths:
   `require_`, `validate_`, `is_`, `to_`. Never a bare noun (`zone_params`, `names_of`).
 - `get_*`, `is_*` and `@property` have no side effects: no writes, no calls out, no raising on a normal
   "absent".
-- `validate_*` / `require_*` return `None` or raise. They never return a value the caller could ignore.
+- `validate_*` / `require_*` return `None` or raise. They never return a value the caller could ignore
+  (checked: `validator-returns-value`).
 - Construct IDs are PascalCase nouns naming the resource (`WildcardCertificate`, `ZoneIdParameter`),
   never the CloudFormation type or the environment.
 - Follow the idiom of the neighbouring file, even where you would write it differently. **Except when

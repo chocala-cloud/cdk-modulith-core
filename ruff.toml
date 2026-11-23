@@ -3,7 +3,7 @@ target-version = "py314"
 src = ["modules/person/src", "infra", "tests"]
 
 [lint]
-select = ["E", "F", "I", "N", "B", "UP", "SIM", "RUF", "PT", "ANN", "S", "C901", "PLR"]
+select = ["E", "F", "I", "N", "B", "UP", "SIM", "RUF", "PT", "ANN", "S", "C901", "PLR", "RET", "PERF", "ERA"]
 ignore = ["ANN401"]
 preview = true
 explicit-preview-rules = true

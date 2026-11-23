@@ -45,3 +45,9 @@ repos:
         entry: "require-approval destructive"
         args: [--negate]
         files: ^\.github/workflows/deploy-[^/]+\.ya?ml$
+      - id: design-conventions
+        name: design rules ruff and complexipy cannot check
+        language: python
+        entry: python scripts/check_conventions.py
+        types: [python]
+        files: ^((modules|infra|scripts)/|app\.py$)
