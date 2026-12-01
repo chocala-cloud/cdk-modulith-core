@@ -13,8 +13,8 @@ class GithubAccessStack(Stack):
         github = environment_config.github
 
         # The repository puts immutable IDs in the subject: the plain
-        # repo:avila-labs-dev/cdk-modulith-core form never matches a token
-        subject_prefix = "repo:avila-labs-dev@328672814/cdk-modulith-core@1450447224"
+        # repo:chocala-cloud/cdk-modulith-core form never matches a token
+        subject_prefix = "repo:chocala-cloud@328672814/cdk-modulith-core@1450447224"
         bootstrap_role_prefix = f"arn:aws:iam::{self.account}:role/cdk-hnb659fds"
         bootstrap_role_suffix = f"{self.account}-{self.region}"
         modulith_stacks_arn = f"arn:aws:cloudformation:{self.region}:{self.account}:stack/ModulithCore*-{environment_config.env_slug}/*"

@@ -12,7 +12,7 @@ from tests.support.factory.config import TEST_ACCOUNT, TEST_DEPLOY_ACTOR_ID, cre
 
 pytestmark = pytest.mark.infra
 
-_SUBJECT_PREFIX = "repo:avila-labs-dev@328672814/cdk-modulith-core@1450447224"
+_SUBJECT_PREFIX = "repo:chocala-cloud@328672814/cdk-modulith-core@1450447224"
 _PROVIDER_ARN = "arn:aws:iam::111111111111:oidc-provider/token.actions.githubusercontent.com"
 _AUD = "token.actions.githubusercontent.com:aud"
 _SUB = "token.actions.githubusercontent.com:sub"
