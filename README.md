@@ -51,10 +51,17 @@ and the whole system in its
 
 ## Costs
 
-Measured in AWS Cost Explorer for November 2026: the function and the table stayed under one US cent in
-each environment, within Lambda's free tier and DynamoDB's on-demand pricing. The whole account, every
-repository and tax included, cost 4.56 US dollars in development and 4.49 in production. The split is by
-service: the `Project` tag on every stack is not yet a cost allocation tag.
+Measured in AWS Cost Explorer for November 2026, in US dollars, per environment:
+
+| Service and resource                                 | Development | Production |
+| ---------------------------------------------------- | ----------: | ---------: |
+| Lambda: the person function, within the free tier    |       <0.01 |      <0.01 |
+| DynamoDB: `persons`, on demand                       |       <0.01 |      <0.01 |
+| **This repository**                                  |   **<0.01** |  **<0.01** |
+| The whole account, every repository and tax included |        4.56 |       4.49 |
+
+The split is by service, because the `Project` tag on every stack is not yet a cost allocation tag, so
+Cost Explorer cannot group by repository. Every figure but the last row is before tax.
 
 ## Getting started
 
