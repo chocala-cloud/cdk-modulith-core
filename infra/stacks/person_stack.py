@@ -6,7 +6,7 @@ from aws_cdk.aws_apigatewayv2 import HttpApi, HttpAuthorizer, HttpMethod, HttpRo
 from aws_cdk.aws_apigatewayv2_integrations import HttpLambdaIntegration
 from aws_cdk.aws_dynamodb import ITableV2
 from aws_cdk.aws_iam import PolicyStatement
-from aws_cdk.aws_lambda import Architecture, Code, Function, LoggingFormat, Runtime
+from aws_cdk.aws_lambda import Architecture, Code, Function, LoggingFormat, Runtime, Tracing
 from aws_cdk.aws_logs import LogGroup, RetentionDays
 from aws_cdk.aws_ssm import StringParameter
 from constructs import Construct
@@ -47,6 +47,7 @@ class PersonStack(Stack):
             code=Code.from_asset(str(code_path)),
             memory_size=1024,
             timeout=Duration.seconds(10),
+            tracing=Tracing.ACTIVE,
             logging_format=LoggingFormat.JSON,
             log_group=log_group,
             environment={"PERSONS_TABLE_NAME": persons_table.table_name, "POWERTOOLS_SERVICE_NAME": "modulith-core-person"},

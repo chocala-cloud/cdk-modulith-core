@@ -1,4 +1,5 @@
 import importlib
+import json
 from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
@@ -34,6 +35,7 @@ _SESSION_AUTHORIZER_ID = {
     "Ref": "SsmParameterValueavilalabsdevelopmentcdkbffsubscriptionswebapisessionauthorizeridC96584B6F00A464EAD1953AFF4B05118Parameter"
 }
 _CREATE_PERSON_FUNCTION_ARN = {"Fn::GetAtt": ["CreatePersonFunctionF50B44AE", "Arn"]}
+_XRAY = {"Action": ["xray:PutTelemetryRecords", "xray:PutTraceSegments"], "Effect": "Allow", "Resource": "*"}
 
 
 def _build(config: EnvironmentConfig, code_path: Path) -> PersonStack:
@@ -105,6 +107,7 @@ def test_create_person_runs_the_person_artifact_on_python_314_arm64(dev: Templat
             "Architectures": ["arm64"],
             "MemorySize": 1024,
             "Timeout": 10,
+            "TracingConfig": {"Mode": "Active"},
             "LoggingConfig": {"LogFormat": "JSON", "LogGroup": {"Ref": "PersonLambdaLogGroup97CBA32F"}},
             "Environment": {"Variables": {"PERSONS_TABLE_NAME": _TABLE_NAME, "POWERTOOLS_SERVICE_NAME": "modulith-core-person"}},
         },
@@ -119,11 +122,26 @@ def test_log_group_keeps_a_month_and_goes_with_the_stack(dev: Template) -> None:
     assert (log_group["DeletionPolicy"], log_group["UpdateReplacePolicy"]) == ("Delete", "Delete")
 
 
-def test_create_person_can_only_read_and_write_persons(dev: Template) -> None:
+def test_create_person_can_only_send_traces_and_read_and_write_persons(dev: Template) -> None:
     policy = _resource(dev, "AWS::IAM::Policy", "CreatePersonFunctionServiceRoleDefaultPolicy469DAA67")["Properties"]
 
-    assert policy["PolicyDocument"]["Statement"] == [{"Action": ["dynamodb:GetItem", "dynamodb:PutItem"], "Effect": "Allow", "Resource": _TABLE_ARN}]
+    assert policy["PolicyDocument"]["Statement"] == [
+        _XRAY,
+        {"Action": ["dynamodb:GetItem", "dynamodb:PutItem"], "Effect": "Allow", "Resource": _TABLE_ARN},
+    ]
     assert policy["Roles"] == [{"Ref": "CreatePersonFunctionServiceRole00766BC1"}]
+
+
+def test_no_statement_grants_a_wildcard_but_x_ray(dev: Template) -> None:
+    statements: list[dict[str, Any]] = []
+    for policy in dev.find_resources("AWS::IAM::Policy").values():
+        statements.extend(policy["Properties"]["PolicyDocument"]["Statement"])
+    assert statements, "no statement found: the wildcard check would be vacuous"
+
+    wildcards = [statement for statement in statements if "*" in json.dumps(statement["Action"]) or "*" in json.dumps(statement["Resource"])]
+
+    # X-Ray has no resource-level permissions: its two actions are the only wildcard allowed, once per function
+    assert wildcards == [_XRAY]
 
 
 def test_create_person_route_sits_behind_the_session_authorizer(dev: Template) -> None:
