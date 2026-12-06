@@ -2,6 +2,7 @@ from pathlib import Path
 
 import pytest
 from aws_cdk import Stack
+from aws_cdk.assertions import Template
 
 from app import build_app
 
@@ -26,3 +27,18 @@ def test_app_creates_every_stack_for_every_environment(tmp_path: Path) -> None:
     ]
 
     app.synth()
+
+
+def test_every_function_of_every_stack_is_traced(tmp_path: Path) -> None:
+    (tmp_path / "person" / "package").mkdir(parents=True)
+    app = build_app(dist=tmp_path)
+
+    tracing_by_function: dict[str, object] = {}
+    for stack in [child for child in app.node.children if isinstance(child, Stack)]:
+        functions = Template.from_stack(stack).find_resources("AWS::Lambda::Function")
+        tracing_by_function |= {
+            f"{stack.stack_name}/{logical_id}": function["Properties"].get("TracingConfig") for logical_id, function in functions.items()
+        }
+    assert tracing_by_function, "no function in the app: the tracing check would be vacuous"
+
+    assert [name for name, tracing in tracing_by_function.items() if tracing != {"Mode": "Active"}] == []

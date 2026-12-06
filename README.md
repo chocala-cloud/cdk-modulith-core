@@ -33,7 +33,7 @@ keeps them cheap to change together, while the rules below keep them apart enoug
 The diagram shows what `main` deploys, read on 2026-12-06. Development and production are identical,
 each in its own account.
 
-- **`ModulithCorePerson`** holds the person module's function, on Python 3.14 and arm64. It registers
+- **`ModulithCorePerson`** holds the person module's function, on Python 3.14 and arm64, with X-Ray. It registers
   `POST /v1/people` and `GET /v1/people/me` on the BFF's web API, behind the session authorizer, from the
   IDs the BFF publishes in SSM Parameter Store.
 - **`ModulithCorePersonData`** holds the `persons` table, on demand, with point-in-time recovery and

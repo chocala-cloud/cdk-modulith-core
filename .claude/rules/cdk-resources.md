@@ -17,7 +17,8 @@ paths:
 - Every stack tags itself with `Project` (`cdk-modulith-core`), `Environment` (`environment_config.env`:
   `DEVELOPMENT|PRODUCTION`), `ManagedBy` (`cdk`) and `Module` (four `Tags.of(self).add(...)` lines).
 - IAM statements are explicit `PolicyStatement`s on the exact ARNs. Never `table.grant*()`: it adds
-  `index/*`. The only `*` allowed is `dynamodb:ListStreams`, which takes no resource.
+  `index/*`. The only `*` allowed is on actions that take no resource: `dynamodb:ListStreams` and X-Ray's
+  `xray:PutTraceSegments` and `xray:PutTelemetryRecords`.
 - `function_name` is `modulith-core-<module>-<use-case>-<env-slug>` (no `-function` suffix: the limit is
-  64 characters). Runtime `PYTHON_3_14`, `ARM_64`, JSON logs to the module's log group
+  64 characters). Runtime `PYTHON_3_14`, `ARM_64`, `Tracing.ACTIVE`, JSON logs to the module's log group
   `/avila-labs/<env-slug>/modulith-core-<module>-lambda-log-group`.

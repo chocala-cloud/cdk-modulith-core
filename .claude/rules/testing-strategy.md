@@ -104,9 +104,9 @@ import-linter keeps the layers independent of each other, and `tests.unit` free 
 - Each stack module has `test_logical_ids_never_change` with the exact set of logical IDs.
 - A published contract (the SSM parameters a stack writes) is asserted by exact equality; the parameters it
   reads, by the exact set of their defaults.
-- Every cloud-only property is asserted: IAM actions and resources (no `*` except `dynamodb:ListStreams`),
-  `DeletionPolicy`/`UpdateReplacePolicy`, deletion protection, point-in-time recovery, streams, queue
-  redrive, event patterns, pipe filters and templates.
+- Every cloud-only property is asserted: IAM actions and resources (no `*` except `dynamodb:ListStreams`,
+  `xray:PutTraceSegments` and `xray:PutTelemetryRecords`), `DeletionPolicy`/`UpdateReplacePolicy`, deletion
+  protection, point-in-time recovery, streams, queue redrive, event patterns, pipe filters and templates.
 - `resource_count_is` pins the count of each resource type a stack owns.
 - Every `handler=` string resolves with `importlib` + `getattr`.
 
