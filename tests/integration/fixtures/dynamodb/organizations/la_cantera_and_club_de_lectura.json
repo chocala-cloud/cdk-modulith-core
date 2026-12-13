@@ -1,0 +1,40 @@
+[
+  {
+    "orgId": "01JF9A2B3C4D5E6F7G8H9J0K1M",
+    "slug": "la-cantera",
+    "name": "La Cantera",
+    "type": "SINGLE",
+    "category": "EDUCATION",
+    "kind": "STUDENTS",
+    "kindDetails": {
+      "school": "IES La Cantera"
+    },
+    "timeZone": "Europe/Madrid",
+    "createdByPersonId": "01JE2W4X6Y8Z0A1B2C3D4E5F6G",
+    "subscriberId": "01JE2W4X6Y8Z0A1B2C3D4E5F6G",
+    "countedAsFree": true,
+    "orgAdminCount": 1,
+    "activeMemberCount": 1,
+    "correlationId": "JKJaXmPLvHcESHA=",
+    "createdAt": "2026-12-09T18:00:00.000Z",
+    "updatedAt": "2026-12-09T18:00:00.000Z"
+  },
+  {
+    "orgId": "01JFAB2C3D4E5F6G7H8J9K0M1N",
+    "slug": "club-de-lectura",
+    "name": "Club de lectura",
+    "type": "SINGLE",
+    "category": "COMMUNITY",
+    "kind": "OTHER",
+    "kindDetails": {},
+    "timeZone": "Europe/Madrid",
+    "createdByPersonId": "01JE2W4X6Y8Z0A1B2C3D4E5F6G",
+    "subscriberId": "01JE2W4X6Y8Z0A1B2C3D4E5F6G",
+    "countedAsFree": true,
+    "orgAdminCount": 1,
+    "activeMemberCount": 1,
+    "correlationId": "JKJaXmPLvHcESHA=",
+    "createdAt": "2026-12-09T18:00:00.000Z",
+    "updatedAt": "2026-12-09T18:00:00.000Z"
+  }
+]

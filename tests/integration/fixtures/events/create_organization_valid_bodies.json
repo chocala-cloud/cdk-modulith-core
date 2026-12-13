@@ -1,0 +1,104 @@
+{
+  "COMPANY-told": {
+    "name": "Los Pinos Pádel",
+    "slug": "los-pinos-padel",
+    "timeZone": "Europe/Madrid",
+    "kind": "COMPANY",
+    "kindDetails": {
+      "company": "Ávila Labs",
+      "size": "FROM_11_TO_50"
+    }
+  },
+  "COMPANY_TEAM-told": {
+    "name": "Los Pinos Pádel",
+    "slug": "los-pinos-padel",
+    "timeZone": "Europe/Madrid",
+    "kind": "COMPANY_TEAM",
+    "kindDetails": {
+      "company": "Ávila Labs"
+    }
+  },
+  "SPORTS_TEAM-told": {
+    "name": "Los Pinos Pádel",
+    "slug": "los-pinos-padel",
+    "timeZone": "Europe/Madrid",
+    "kind": "SPORTS_TEAM",
+    "kindDetails": {
+      "sport": "Pádel"
+    }
+  },
+  "ESPORTS_TEAM-told": {
+    "name": "Los Pinos Pádel",
+    "slug": "los-pinos-padel",
+    "timeZone": "Europe/Madrid",
+    "kind": "ESPORTS_TEAM",
+    "kindDetails": {
+      "game": "Rocket League"
+    }
+  },
+  "STUDENTS-told": {
+    "name": "Los Pinos Pádel",
+    "slug": "los-pinos-padel",
+    "timeZone": "Europe/Madrid",
+    "kind": "STUDENTS",
+    "kindDetails": {
+      "school": "IES La Cantera"
+    }
+  },
+  "CLASS-told": {
+    "name": "Los Pinos Pádel",
+    "slug": "los-pinos-padel",
+    "timeZone": "Europe/Madrid",
+    "kind": "CLASS",
+    "kindDetails": {
+      "course": "2º de Bachillerato"
+    }
+  },
+  "VOLUNTEERS-told": {
+    "name": "Los Pinos Pádel",
+    "slug": "los-pinos-padel",
+    "timeZone": "Europe/Madrid",
+    "kind": "VOLUNTEERS",
+    "kindDetails": {
+      "cause": "Banco de alimentos"
+    }
+  },
+  "FRIENDS_FAMILY-told": {
+    "name": "Los Pinos Pádel",
+    "slug": "los-pinos-padel",
+    "timeZone": "Europe/Madrid",
+    "kind": "FRIENDS_FAMILY",
+    "kindDetails": {}
+  },
+  "OTHER-told": {
+    "name": "Los Pinos Pádel",
+    "slug": "los-pinos-padel",
+    "timeZone": "Europe/Madrid",
+    "kind": "OTHER",
+    "kindDetails": {
+      "description": "Leemos un libro al mes"
+    }
+  },
+  "COMPANY-empty-details": {
+    "name": "Los Pinos Pádel",
+    "slug": "los-pinos-padel",
+    "timeZone": "Europe/Madrid",
+    "kind": "COMPANY",
+    "kindDetails": {}
+  },
+  "OTHER-no-details": {
+    "name": "Los Pinos Pádel",
+    "slug": "los-pinos-padel",
+    "timeZone": "Europe/Madrid",
+    "kind": "OTHER"
+  },
+  "SPORTS_TEAM-null-detail": {
+    "name": "Los Pinos Pádel",
+    "slug": "los-pinos-padel",
+    "timeZone": "Europe/Madrid",
+    "kind": "SPORTS_TEAM",
+    "kindDetails": {
+      "sport": null
+    }
+  }
+}

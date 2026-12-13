@@ -1,0 +1,17 @@
+{
+  "statusCode": 409,
+  "headers": {
+    "Content-Type": "application/json"
+  },
+  "isBase64Encoded": false,
+  "cookies": [],
+  "body": {
+    "code": "slug_taken",
+    "message": "slug 'los-pinos-padel' is taken",
+    "suggestions": [
+      "los-pinos-padel-2",
+      "los-pinos-padel-3",
+      "los-pinos-padel-4"
+    ]
+  }
+}

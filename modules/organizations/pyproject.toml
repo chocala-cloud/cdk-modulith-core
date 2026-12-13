@@ -1,0 +1,23 @@
+[project]
+name = "modulith-core-organizations"
+version = "0.1.0"
+description = "Organizations module: the groups people create, their slugs and their members"
+requires-python = ">=3.14,<3.15"
+dependencies = [
+  "aws-lambda-powertools[parser]>=3.0",
+  "boto3>=1.35",
+  "modulith-core-person",
+  "pydantic>=2.14.1",
+  "python-ulid>=3.0",
+  "tzdata>=2026.6",
+]
+
+[build-system]
+requires = ["uv_build>=0.13.1,<0.14"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "modulith_core.organizations"
+
+[tool.uv.sources]
+modulith-core-person = { workspace = true }

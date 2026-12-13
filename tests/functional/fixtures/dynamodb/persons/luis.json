@@ -1,0 +1,15 @@
+[
+  {
+    "personId": "01JD8X3Q5MEMXSH19EWRKPH0Q2",
+    "identityId": "01JD8X3Q5M7G2V9K4T6R8W0Y1Z",
+    "firstName": "Luis",
+    "nationality": "ES",
+    "email": "luis@avila-labs.dev",
+    "travelDocs": [],
+    "phones": [],
+    "addresses": [],
+    "status": "active",
+    "createdAt": "2026-11-07T10:00:00.000Z",
+    "updatedAt": "2026-11-07T10:00:00.000Z"
+  }
+]
