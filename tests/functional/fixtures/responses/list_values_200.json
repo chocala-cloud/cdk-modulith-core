@@ -1,0 +1,154 @@
+{
+  "statusCode": 200,
+  "headers": {
+    "Content-Type": "application/json"
+  },
+  "isBase64Encoded": false,
+  "cookies": [],
+  "body": [
+    {
+      "code": "OWNERSHIP",
+      "name": "Ownership",
+      "description": "Takes responsibility for the outcome and sees things through.",
+      "categories": ["WORK"],
+      "kinds": [],
+      "plans": ["FREE"]
+    },
+    {
+      "code": "CUSTOMER_FIRST",
+      "name": "Customer first",
+      "description": "Puts the customer's needs at the heart of every decision.",
+      "categories": ["WORK"],
+      "kinds": [],
+      "plans": ["FREE"]
+    },
+    {
+      "code": "TEAMWORK",
+      "name": "Teamwork",
+      "description": "Works with others towards a shared goal.",
+      "categories": ["WORK", "EDUCATION", "COMMUNITY"],
+      "kinds": [],
+      "plans": ["FREE"]
+    },
+    {
+      "code": "BOLD_IDEAS",
+      "name": "Bold ideas",
+      "description": "Proposes new ideas and dares to try them.",
+      "categories": ["WORK"],
+      "kinds": [],
+      "plans": ["FREE"]
+    },
+    {
+      "code": "INTEGRITY",
+      "name": "Integrity",
+      "description": "Acts honestly and does the right thing, even when no one is watching.",
+      "categories": ["WORK"],
+      "kinds": [],
+      "plans": ["FREE"]
+    },
+    {
+      "code": "EFFORT",
+      "name": "Effort",
+      "description": "Gives everything in every practice and every game.",
+      "categories": ["SPORTS"],
+      "kinds": [],
+      "plans": ["FREE"]
+    },
+    {
+      "code": "TEAM_PLAY",
+      "name": "Team play",
+      "description": "Plays for the team, not for the spotlight.",
+      "categories": ["SPORTS"],
+      "kinds": [],
+      "plans": ["FREE"]
+    },
+    {
+      "code": "GOOD_COMMS",
+      "name": "Good comms",
+      "description": "Keeps everyone in the loop with clear, timely calls.",
+      "categories": ["SPORTS"],
+      "kinds": [],
+      "plans": ["FREE"]
+    },
+    {
+      "code": "LEADERSHIP",
+      "name": "Leadership",
+      "description": "Lifts the team up and leads by example.",
+      "categories": ["SPORTS"],
+      "kinds": [],
+      "plans": ["FREE"]
+    },
+    {
+      "code": "CLUTCH_MOMENT",
+      "name": "Clutch moment",
+      "description": "Delivers when it matters most.",
+      "categories": ["SPORTS"],
+      "kinds": [],
+      "plans": ["FREE"]
+    },
+    {
+      "code": "HELPING_OUT",
+      "name": "Helping out",
+      "description": "Lends a hand to anyone who needs it.",
+      "categories": ["EDUCATION"],
+      "kinds": [],
+      "plans": ["FREE"]
+    },
+    {
+      "code": "CURIOSITY",
+      "name": "Curiosity",
+      "description": "Asks questions and explores beyond what is required.",
+      "categories": ["EDUCATION"],
+      "kinds": [],
+      "plans": ["FREE"]
+    },
+    {
+      "code": "PERSEVERANCE",
+      "name": "Perseverance",
+      "description": "Keeps going when things get hard.",
+      "categories": ["EDUCATION"],
+      "kinds": [],
+      "plans": ["FREE"]
+    },
+    {
+      "code": "GREAT_IDEA",
+      "name": "Great idea",
+      "description": "Comes up with an idea that moves everyone forward.",
+      "categories": ["EDUCATION"],
+      "kinds": [],
+      "plans": ["FREE"]
+    },
+    {
+      "code": "SHOWING_UP",
+      "name": "Showing up",
+      "description": "Is there when it counts, time after time.",
+      "categories": ["COMMUNITY"],
+      "kinds": [],
+      "plans": ["FREE"]
+    },
+    {
+      "code": "KINDNESS",
+      "name": "Kindness",
+      "description": "Treats others with warmth and care.",
+      "categories": ["COMMUNITY"],
+      "kinds": [],
+      "plans": ["FREE"]
+    },
+    {
+      "code": "INITIATIVE",
+      "name": "Initiative",
+      "description": "Steps forward to get things going without being asked.",
+      "categories": ["COMMUNITY"],
+      "kinds": [],
+      "plans": ["FREE"]
+    },
+    {
+      "code": "GENEROSITY",
+      "name": "Generosity",
+      "description": "Gives time, help or resources freely.",
+      "categories": ["COMMUNITY"],
+      "kinds": [],
+      "plans": ["FREE"]
+    }
+  ]
+}

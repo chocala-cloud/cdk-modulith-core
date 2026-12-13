@@ -20,8 +20,10 @@ _ROOT = Path(__file__).resolve().parents[2]
 _DIST = _ROOT / "dist"
 _LAMBDA_IMAGE = "public.ecr.aws/lambda/python:3.14"
 # A module ships the modules whose internal client it calls (modules.md): organizations reads the person
-_SHIPPED_MODULES = {"person": {"person"}, "organizations": {"organizations", "person"}}
+_SHIPPED_MODULES = {"person": {"person"}, "organizations": {"organizations", "person"}, "catalog": {"catalog"}}
 _MODULES = list(_SHIPPED_MODULES)
+# catalog ships pure Python: it has no extension whose architecture could be wrong
+_MODULES_WITH_NATIVE_EXTENSIONS = ["person", "organizations"]
 # A cold start under QEMU (CI runs the arm64 image on x86) takes far longer than on arm64
 _INVOKE_TIMEOUT_SECONDS = 120
 # The runtime drops AWS_REGION passed with --env; boto3 reads AWS_DEFAULT_REGION
@@ -132,7 +134,7 @@ def test_artifact_has_no_build_or_test_dependencies(module: str) -> None:
     assert not shipped & {"aws_cdk", "constructs", "jsii", "pytest", "_pytest", "mypy", "ruff", "testcontainers", "mypy_boto3_dynamodb"}
 
 
-@pytest.mark.parametrize("module", _MODULES)
+@pytest.mark.parametrize("module", _MODULES_WITH_NATIVE_EXTENSIONS)
 def test_native_extensions_are_built_for_arm64(module: str) -> None:
     package = _package(module)
     extensions = list(package.rglob("*.so"))
@@ -212,3 +214,14 @@ def test_check_organization_slug_reads_the_slugs_from_dynamodb_inside_the_lambda
     response = _invoke(organizations_runtime, load_event("packaging", "http_api_v2_check_organization_slug"))
 
     assert to_json_response(response) == load_response("packaging", "check_organization_slug_200_taken")
+
+
+@pytest.fixture
+def catalog_runtime() -> Iterator[str]:
+    yield from _start_runtime("catalog", "modulith_core.catalog.lambdas.http_function.handler", {})
+
+
+def test_list_plans_answers_the_plans_inside_the_lambda_runtime(catalog_runtime: str) -> None:
+    response = _invoke(catalog_runtime, load_event("packaging", "http_api_v2_list_plans"))
+
+    assert to_json_response(response) == load_response("packaging", "list_plans_200")

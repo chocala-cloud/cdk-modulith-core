@@ -1,0 +1,20 @@
+{
+  "statusCode": 200,
+  "headers": { "Content-Type": "application/json" },
+  "isBase64Encoded": false,
+  "cookies": [],
+  "body": [
+    {
+      "code": "FREE",
+      "name": "Free",
+      "entitlements": {
+        "maxPeople": 25,
+        "kudosCap": 20,
+        "maxValues": 8,
+        "teamValues": true,
+        "maxTeams": 3,
+        "maxFreeOrganizations": 2
+      }
+    }
+  ]
+}

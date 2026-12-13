@@ -1,0 +1,16 @@
+{
+  "statusCode": 200,
+  "headers": { "Content-Type": "application/json" },
+  "isBase64Encoded": false,
+  "cookies": [],
+  "body": [
+    {
+      "code": "SPORTS",
+      "name": "Sports and esports",
+      "kinds": [
+        { "code": "SPORTS_TEAM", "name": "Sports team or club" },
+        { "code": "ESPORTS_TEAM", "name": "Esports team" }
+      ]
+    }
+  ]
+}

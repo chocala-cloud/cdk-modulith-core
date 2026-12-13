@@ -2,6 +2,7 @@ from collections.abc import Iterator
 
 import pytest
 
+from modulith_core.catalog.lambdas import http_function as catalog_http_function
 from modulith_core.organizations.lambdas import http_function as organizations_http_function
 from modulith_core.person.lambdas import http_function as person_http_function
 from tests.support.aws import TEST_REGION
@@ -39,3 +40,6 @@ def _clear_wiring() -> None:
     organizations_http_function._build_create_organization_port.cache_clear()
     organizations_http_function._build_check_organization_slug_port.cache_clear()
     organizations_http_function._build_list_person_organizations_port.cache_clear()
+    catalog_http_function._build_list_categories_port.cache_clear()
+    catalog_http_function._build_list_values_port.cache_clear()
+    catalog_http_function._build_list_plans_port.cache_clear()
