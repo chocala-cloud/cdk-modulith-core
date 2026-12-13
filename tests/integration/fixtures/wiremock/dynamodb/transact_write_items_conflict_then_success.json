@@ -1,0 +1,63 @@
+{
+  "mappings": [
+    {
+      "scenarioName": "creation",
+      "requiredScenarioState": "Started",
+      "request": {
+        "method": "POST",
+        "url": "/",
+        "headers": {
+          "X-Amz-Target": {
+            "equalTo": "DynamoDB_20120810.TransactWriteItems"
+          }
+        }
+      },
+      "response": {
+        "status": 400,
+        "headers": {
+          "Content-Type": "application/x-amz-json-1.0"
+        },
+        "jsonBody": {
+          "__type": "com.amazonaws.dynamodb.v20120810#TransactionCanceledException",
+          "Message": "Transaction cancelled, please refer cancellation reasons for specific reasons [TransactionConflict, None, None, None]",
+          "CancellationReasons": [
+            {
+              "Code": "TransactionConflict",
+              "Message": "Transaction is ongoing for the item"
+            },
+            {
+              "Code": "None"
+            },
+            {
+              "Code": "None"
+            },
+            {
+              "Code": "None"
+            }
+          ]
+        }
+      },
+      "newScenarioState": "conflict over"
+    },
+    {
+      "scenarioName": "creation",
+      "requiredScenarioState": "conflict over",
+      "request": {
+        "method": "POST",
+        "url": "/",
+        "headers": {
+          "X-Amz-Target": {
+            "equalTo": "DynamoDB_20120810.TransactWriteItems"
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/x-amz-json-1.0"
+        },
+        "jsonBody": {}
+      }
+    }
+  ]
+}

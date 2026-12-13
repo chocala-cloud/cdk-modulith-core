@@ -1,3 +1,4 @@
+import time
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import asdict, dataclass, replace
 from datetime import UTC, datetime
@@ -33,6 +34,8 @@ if TYPE_CHECKING:
     from mypy_boto3_dynamodb.type_defs import KeysAndAttributesUnionTypeDef, TransactWriteItemTypeDef
 
 _CONDITIONAL_CHECK_FAILED = "ConditionalCheckFailed"
+_TRANSACTION_CONFLICT = "TransactionConflict"
+_CONFLICT_BACKOFFS_SECONDS = (0.05, 0.1)
 _SLUG_ACTION = 0
 _SUBSCRIBER_COUNTER_ACTION = 1
 _ORGANIZATION_TYPE = "SINGLE"
@@ -56,6 +59,7 @@ class DynamoDbOrganizationRepository(OrganizationRepository):
     subscriber_counters: Table
     clock: Callable[[], datetime] = _now
     new_id: Callable[[], str] = _new_ulid
+    sleep: Callable[[float], None] = time.sleep
 
     def create(self, organization: Organization, *, correlation_id: str) -> Organization:
         now = self.clock()
@@ -66,11 +70,10 @@ class DynamoDbOrganizationRepository(OrganizationRepository):
         member_puts: list[TransactWriteItemTypeDef] = [
             {"Put": {"TableName": self.members.name, "Item": _to_member_item(org_id, member, timestamp)}} for member in joined
         ]
-        # The table's own client takes and returns plain Python values: typed {"S": ...} values would be wrapped again
         client = self.organizations.meta.client
         try:
-            client.transact_write_items(
-                TransactItems=[
+            self._write_retrying_conflicts(
+                [
                     # Keep this order: _SLUG_ACTION and _SUBSCRIBER_COUNTER_ACTION index the cancellation reasons
                     {
                         "Put": {
@@ -105,6 +108,20 @@ class DynamoDbOrganizationRepository(OrganizationRepository):
                 raise OrganizationLimitReachedError(created.subscriber_id) from error
             raise
         return created
+
+    def _write_retrying_conflicts(self, transact_items: Sequence[TransactWriteItemTypeDef]) -> None:
+        # The table's own client takes and returns plain Python values: typed {"S": ...} values would be wrapped again
+        client = self.organizations.meta.client
+        for backoff in _CONFLICT_BACKOFFS_SECONDS:
+            try:
+                client.transact_write_items(TransactItems=transact_items)
+            except client.exceptions.TransactionCanceledException as error:
+                if not _has_conflict(error.response.get("CancellationReasons", [])):
+                    raise
+            else:
+                return
+            self.sleep(backoff)
+        client.transact_write_items(TransactItems=transact_items)
 
     def find_by_slug(self, slug: Slug) -> Organization | None:
         slug_item = self.organization_slugs.get_item(Key={"slug": slug}, ConsistentRead=True).get("Item")
@@ -165,6 +182,10 @@ class DynamoDbOrganizationRepository(OrganizationRepository):
 
 def _is_failed_condition(reasons: Sequence[Mapping[str, object]], action: int) -> bool:
     return action < len(reasons) and reasons[action].get("Code") == _CONDITIONAL_CHECK_FAILED
+
+
+def _has_conflict(reasons: Sequence[Mapping[str, object]]) -> bool:
+    return any(reason.get("Code") == _TRANSACTION_CONFLICT for reason in reasons)
 
 
 def _to_organization_item(org_id: OrganizationId, organization: Organization, timestamp: str, correlation_id: str) -> dict[str, Any]:

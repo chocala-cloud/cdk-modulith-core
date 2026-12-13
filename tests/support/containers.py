@@ -96,6 +96,12 @@ class WireMock:
     def reset(self) -> None:
         httpx.post(f"{self.endpoint}/__admin/reset").raise_for_status()
 
+    def count_requests(self, pattern: Mapping[str, Any]) -> int:
+        response = httpx.post(f"{self.endpoint}/__admin/requests/count", json=pattern)
+        response.raise_for_status()
+        count: int = response.json()["count"]
+        return count
+
     def load_stubs(self, path: Path) -> None:
         try:
             stubs: dict[str, Any] = json.loads(path.read_text())

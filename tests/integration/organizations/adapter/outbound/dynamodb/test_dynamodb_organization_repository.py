@@ -3,6 +3,7 @@ from datetime import UTC, datetime
 from typing import Any
 
 import pytest
+from botocore.exceptions import ClientError
 from ulid import ULID
 
 from modulith_core.organizations.adapter.outbound.dynamodb.dynamodb_organization_repository import DynamoDbOrganizationRepository
@@ -25,7 +26,8 @@ from modulith_core.organizations.domain.model.organization import (
 from modulith_core.organizations.domain.model.person import PersonId
 from modulith_core.organizations.domain.model.slug import Slug
 from modulith_core.organizations.domain.model.subscriber import SubscriberId
-from tests.support.containers import DynamoDbLocal, TableName
+from tests.support.aws import create_dynamodb_resource
+from tests.support.containers import DynamoDbLocal, TableName, WireMock
 from tests.support.factory.organizations import (
     TEST_CORRELATION_ID,
     TEST_NOW,
@@ -68,6 +70,29 @@ _KINDS_WITHOUT_DETAILS: list[GroupKind] = [Company(), CompanyTeam(), SportsTeam(
 @pytest.fixture
 def repository(dynamodb: DynamoDbLocal) -> DynamoDbOrganizationRepository:
     return _build_repository(dynamodb, clock=lambda: TEST_NOW, new_id=lambda: TEST_ORG_ID)
+
+
+_TRANSACT_WRITE_ITEMS = {"method": "POST", "url": "/", "headers": {"X-Amz-Target": {"equalTo": "DynamoDB_20120810.TransactWriteItems"}}}
+
+
+@pytest.fixture
+def waits() -> list[float]:
+    return []
+
+
+@pytest.fixture
+def repository_on_wiremock(wiremock: WireMock, waits: list[float]) -> DynamoDbOrganizationRepository:
+    # DynamoDB Local runs one transaction at a time: only a stubbed endpoint answers a TransactionConflict
+    dynamodb = create_dynamodb_resource(wiremock.endpoint)
+    return DynamoDbOrganizationRepository(
+        organizations=dynamodb.Table("organizations"),
+        organization_slugs=dynamodb.Table("organization-slugs"),
+        members=dynamodb.Table("members"),
+        subscriber_counters=dynamodb.Table("subscriber-counters"),
+        clock=lambda: TEST_NOW,
+        new_id=lambda: TEST_ORG_ID,
+        sleep=waits.append,
+    )
 
 
 def _build_repository(dynamodb: DynamoDbLocal, **overrides: Any) -> DynamoDbOrganizationRepository:
@@ -204,6 +229,39 @@ def test_create_gives_a_new_ulid_and_the_current_utc_time_by_default(dynamodb: D
     assert str(ULID.from_str(created.id)) == created.id
     assert created.created_at is not None
     assert before <= created.created_at <= datetime.now(UTC)
+
+
+@pytest.mark.wiremock_stubs("dynamodb/transact_write_items_conflict_then_success.json")
+def test_create_writes_again_after_a_conflicting_transaction(
+    repository_on_wiremock: DynamoDbOrganizationRepository, wiremock: WireMock, waits: list[float]
+) -> None:
+    created = _create(repository_on_wiremock)
+
+    assert created == TEST_ORGANIZATION
+    assert wiremock.count_requests(_TRANSACT_WRITE_ITEMS) == 2
+    assert waits == [0.05]
+
+
+@pytest.mark.wiremock_stubs("dynamodb/transact_write_items_conflict_then_slug_taken.json")
+def test_create_raises_taken_when_the_conflicting_transaction_took_the_slug(
+    repository_on_wiremock: DynamoDbOrganizationRepository, wiremock: WireMock, waits: list[float]
+) -> None:
+    with pytest.raises(SlugTakenError, match=r"^slug 'los-pinos-padel' is taken$"):
+        _create(repository_on_wiremock)
+
+    assert wiremock.count_requests(_TRANSACT_WRITE_ITEMS) == 2
+    assert waits == [0.05]
+
+
+@pytest.mark.wiremock_stubs("dynamodb/transact_write_items_conflict_every_time.json")
+def test_create_gives_up_after_three_conflicting_attempts(
+    repository_on_wiremock: DynamoDbOrganizationRepository, wiremock: WireMock, waits: list[float]
+) -> None:
+    with pytest.raises(ClientError, match=r"\(TransactionCanceledException\) when calling the TransactWriteItems operation"):
+        _create(repository_on_wiremock)
+
+    assert wiremock.count_requests(_TRANSACT_WRITE_ITEMS) == 3
+    assert waits == [0.05, 0.1]
 
 
 @pytest.mark.dynamodb_items("organizations", "los_pinos_padel.json")
