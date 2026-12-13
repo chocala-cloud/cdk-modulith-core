@@ -8,6 +8,7 @@ authors = [
 ]
 requires-python = ">=3.14,<3.15"
 dependencies = [
+  "modulith-core-catalog",
   "modulith-core-organizations",
   "modulith-core-person",
 ]
@@ -39,6 +40,7 @@ default-groups = ["infra", "test", "dev"]
 members = ["modules/*"]
 
 [tool.uv.sources]
+modulith-core-catalog = { workspace = true }
 modulith-core-organizations = { workspace = true }
 modulith-core-person = { workspace = true }
 
