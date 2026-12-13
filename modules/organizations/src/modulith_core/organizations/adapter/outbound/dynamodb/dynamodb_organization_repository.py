@@ -4,7 +4,6 @@ from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any
 
 from boto3.dynamodb.conditions import Key
-from boto3.dynamodb.types import TypeDeserializer, TypeSerializer
 from ulid import ULID
 
 from modulith_core.organizations.domain.model.errors import OrganizationLimitReachedError, SlugTakenError
@@ -33,8 +32,6 @@ if TYPE_CHECKING:
     from mypy_boto3_dynamodb.service_resource import Table
     from mypy_boto3_dynamodb.type_defs import KeysAndAttributesUnionTypeDef, TransactWriteItemTypeDef
 
-_SERIALIZER = TypeSerializer()
-_DESERIALIZER = TypeDeserializer()
 _CONDITIONAL_CHECK_FAILED = "ConditionalCheckFailed"
 _SLUG_ACTION = 0
 _SUBSCRIBER_COUNTER_ACTION = 1
@@ -67,8 +64,9 @@ class DynamoDbOrganizationRepository(OrganizationRepository):
         joined = tuple(replace(member, joined_at=now) for member in organization.members)
         created = replace(organization, id=org_id, created_at=now, members=joined)
         member_puts: list[TransactWriteItemTypeDef] = [
-            {"Put": {"TableName": self.members.name, "Item": _serialize(_to_member_item(org_id, member, timestamp))}} for member in joined
+            {"Put": {"TableName": self.members.name, "Item": _to_member_item(org_id, member, timestamp)}} for member in joined
         ]
+        # The table's own client takes and returns plain Python values: typed {"S": ...} values would be wrapped again
         client = self.organizations.meta.client
         try:
             client.transact_write_items(
@@ -77,23 +75,23 @@ class DynamoDbOrganizationRepository(OrganizationRepository):
                     {
                         "Put": {
                             "TableName": self.organization_slugs.name,
-                            "Item": _serialize({"slug": created.slug, "orgId": org_id, "status": SlugStatus.TAKEN.value, "createdAt": timestamp}),
+                            "Item": {"slug": created.slug, "orgId": org_id, "status": SlugStatus.TAKEN.value, "createdAt": timestamp},
                             "ConditionExpression": "attribute_not_exists(slug)",
                         }
                     },
                     {
                         "Update": {
                             "TableName": self.subscriber_counters.name,
-                            "Key": _serialize({"subscriberId": created.subscriber_id}),
+                            "Key": {"subscriberId": created.subscriber_id},
                             "UpdateExpression": "SET freeOrganizationsCount = if_not_exists(freeOrganizationsCount, :zero) + :one, updatedAt = :now",
                             "ConditionExpression": "attribute_not_exists(subscriberId) OR freeOrganizationsCount < maxFreeOrganizations",
-                            "ExpressionAttributeValues": _serialize({":zero": 0, ":one": 1, ":now": timestamp}),
+                            "ExpressionAttributeValues": {":zero": 0, ":one": 1, ":now": timestamp},
                         }
                     },
                     {
                         "Put": {
                             "TableName": self.organizations.name,
-                            "Item": _serialize(_to_organization_item(org_id, created, timestamp, correlation_id)),
+                            "Item": _to_organization_item(org_id, created, timestamp, correlation_id),
                         }
                     },
                     *member_puts,
@@ -141,12 +139,12 @@ class DynamoDbOrganizationRepository(OrganizationRepository):
         client = self.organization_slugs.meta.client
         table_name = self.organization_slugs.name
         request: Mapping[str, KeysAndAttributesUnionTypeDef] = {
-            table_name: {"Keys": [{"slug": {"S": slug}} for slug in slugs], "ProjectionExpression": "orgId", "ConsistentRead": True}
+            table_name: {"Keys": [{"slug": slug} for slug in slugs], "ProjectionExpression": "orgId", "ConsistentRead": True}
         }
         org_ids: list[str] = []
         while request:
             response = client.batch_get_item(RequestItems=request)
-            org_ids.extend(item["orgId"]["S"] for item in response["Responses"].get(table_name, []))
+            org_ids.extend(str(item["orgId"]) for item in response["Responses"].get(table_name, []))
             request = response.get("UnprocessedKeys", {})
         return tuple(org_ids)
 
@@ -156,25 +154,17 @@ class DynamoDbOrganizationRepository(OrganizationRepository):
         items: dict[str, dict[str, Any]] = {}
         for start in range(0, len(org_ids), _BATCH_GET_MAX_KEYS):
             request: Mapping[str, KeysAndAttributesUnionTypeDef] = {
-                table_name: {"Keys": [{"orgId": {"S": org_id}} for org_id in org_ids[start : start + _BATCH_GET_MAX_KEYS]], "ConsistentRead": True}
+                table_name: {"Keys": [{"orgId": org_id} for org_id in org_ids[start : start + _BATCH_GET_MAX_KEYS]], "ConsistentRead": True}
             }
             while request:
                 response = client.batch_get_item(RequestItems=request)
-                items.update({item["orgId"]["S"]: _deserialize(item) for item in response["Responses"].get(table_name, [])})
+                items.update({str(item["orgId"]): dict(item) for item in response["Responses"].get(table_name, [])})
                 request = response.get("UnprocessedKeys", {})
         return items
 
 
 def _is_failed_condition(reasons: Sequence[Mapping[str, object]], action: int) -> bool:
     return action < len(reasons) and reasons[action].get("Code") == _CONDITIONAL_CHECK_FAILED
-
-
-def _serialize(attributes: Mapping[str, Any]) -> dict[str, Any]:
-    return {name: _SERIALIZER.serialize(value) for name, value in attributes.items()}
-
-
-def _deserialize(item: Mapping[str, Any]) -> dict[str, Any]:
-    return {name: _DESERIALIZER.deserialize(value) for name, value in item.items()}
 
 
 def _to_organization_item(org_id: OrganizationId, organization: Organization, timestamp: str, correlation_id: str) -> dict[str, Any]:
