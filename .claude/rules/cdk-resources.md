@@ -20,6 +20,8 @@ paths:
 - IAM statements are explicit `PolicyStatement`s on the exact ARNs. Never `table.grant*()`: it adds
   `index/*`. The only `*` allowed is on actions that take no resource: `dynamodb:ListStreams` and X-Ray's
   `xray:PutTraceSegments` and `xray:PutTelemetryRecords`.
+- A role that a resource checks when it is created (a Pipe) carries its statements in `inline_policies`, never
+  `add_to_policy`: that adds a separate `AWS::IAM::Policy` the resource does not wait for, and its creation fails.
 - `function_name` is `modulith-core-<module>-<use-case>-<env-slug>` (no `-function` suffix: the limit is
   64 characters). Runtime `PYTHON_3_14`, `ARM_64`, `Tracing.ACTIVE`, JSON logs to the module's log group
   `/avila-labs/<env-slug>/modulith-core-<module>-lambda-log-group`.
