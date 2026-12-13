@@ -8,6 +8,10 @@ is deployed on its own.
 
 - A module **never imports another module**. import-linter's `independence` contract enforces it; every
   new module adds its line there.
+  - **The one exception is the callee's internal client**, when the caller is waiting for the answer: only
+    the caller's `adapter/outbound/internal/` imports the callee's `adapter/inbound/internal/`, and only its
+    `lambdas` import the callee's `config` to build it. Each such edge is an `ignore_imports` line of the
+    `independence` and `outbound` contracts (organizations reads the person this way).
 - Modules talk only through:
   - **events** on the platform bus (`/avila-labs/<slug>/cdk-platform-infra/events/bus-arn`), produced from
     the owner's table stream by an EventBridge Pipe, never by application code, and consumed behind SQS
@@ -23,7 +27,8 @@ is deployed on its own.
 - Its use-case Lambdas return a resource of their own, independent of the client.
 - A module **registers its own routes** on the web HTTP API of `cdk-bff-subscriptions`, from the API and
   authorizer IDs that repo publishes in SSM, with `WebApiRoute` (`infra/web_api_route.py`), which refuses
-  a route without an authorizer. Each module owns its path prefix (person: `/v1/people/*`).
+  a route without an authorizer. Each module owns its path prefix (person: `/v1/people/*`; organizations:
+  `/v1/organizations/*` and `/v1/people/me/organizations`).
 - **Data rule:** what the user provides (a name, a contact email) comes in the body; facts about the user
   (`identityId`, `personId`, `orgId`, `role`) come only from the authorizer context
   (`requestContext.authorizer.lambda`). A `personId` that is missing, `null` or empty means "no person".
