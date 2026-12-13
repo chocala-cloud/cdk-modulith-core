@@ -1,0 +1,17 @@
+{
+  "statusCode": 200,
+  "headers": {
+    "Content-Type": "application/json"
+  },
+  "isBase64Encoded": false,
+  "cookies": [],
+  "body": {
+    "slug": "los-pinos-padel",
+    "status": "TAKEN",
+    "suggestions": [
+      "los-pinos-padel-2",
+      "los-pinos-padel-3",
+      "los-pinos-padel-4"
+    ]
+  }
+}

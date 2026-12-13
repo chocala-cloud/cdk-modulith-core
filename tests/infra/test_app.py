@@ -11,6 +11,7 @@ pytestmark = pytest.mark.infra
 
 def test_app_creates_every_stack_for_every_environment(tmp_path: Path) -> None:
     (tmp_path / "person" / "package").mkdir(parents=True)
+    (tmp_path / "organizations" / "package").mkdir(parents=True)
 
     app = build_app(dist=tmp_path)
     stacks = [child for child in app.node.children if isinstance(child, Stack)]
@@ -20,6 +21,10 @@ def test_app_creates_every_stack_for_every_environment(tmp_path: Path) -> None:
         ("GithubAccessModulithCore-production", "792289066708", "eu-west-1", True),
         ("ModulithCoreCloudWatch-development", "068889454979", "eu-west-1", False),
         ("ModulithCoreCloudWatch-production", "792289066708", "eu-west-1", True),
+        ("ModulithCoreOrganizations-development", "068889454979", "eu-west-1", False),
+        ("ModulithCoreOrganizations-production", "792289066708", "eu-west-1", True),
+        ("ModulithCoreOrganizationsData-development", "068889454979", "eu-west-1", False),
+        ("ModulithCoreOrganizationsData-production", "792289066708", "eu-west-1", True),
         ("ModulithCorePerson-development", "068889454979", "eu-west-1", False),
         ("ModulithCorePerson-production", "792289066708", "eu-west-1", True),
         ("ModulithCorePersonData-development", "068889454979", "eu-west-1", False),
@@ -31,6 +36,7 @@ def test_app_creates_every_stack_for_every_environment(tmp_path: Path) -> None:
 
 def test_every_function_of_every_stack_is_traced(tmp_path: Path) -> None:
     (tmp_path / "person" / "package").mkdir(parents=True)
+    (tmp_path / "organizations" / "package").mkdir(parents=True)
     app = build_app(dist=tmp_path)
 
     tracing_by_function: dict[str, object] = {}

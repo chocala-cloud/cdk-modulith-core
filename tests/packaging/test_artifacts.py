@@ -19,7 +19,9 @@ pytestmark = pytest.mark.packaging
 _ROOT = Path(__file__).resolve().parents[2]
 _DIST = _ROOT / "dist"
 _LAMBDA_IMAGE = "public.ecr.aws/lambda/python:3.14"
-_MODULES = ["person"]
+# A module ships the modules whose internal client it calls (modules.md): organizations reads the person
+_SHIPPED_MODULES = {"person": {"person"}, "organizations": {"organizations", "person"}}
+_MODULES = list(_SHIPPED_MODULES)
 # A cold start under QEMU (CI runs the arm64 image on x86) takes far longer than on arm64
 _INVOKE_TIMEOUT_SECONDS = 120
 # The runtime drops AWS_REGION passed with --env; boto3 reads AWS_DEFAULT_REGION
@@ -110,12 +112,14 @@ def _start_runtime(module: str, handler: str, environment: Mapping[str, str]) ->
 
 
 @pytest.mark.parametrize("module", _MODULES)
-def test_artifact_ships_only_its_module(module: str) -> None:
+def test_artifact_ships_only_its_module_and_the_modules_it_calls(module: str) -> None:
     package = _package(module)
+    shipped = _SHIPPED_MODULES[module]
 
-    assert {path.name for path in (package / "modulith_core").iterdir()} == {module}
+    assert {path.name for path in (package / "modulith_core").iterdir()} == shipped
     assert not (package / "modulith_core" / "__init__.py").exists()
-    assert _python_files(package / "modulith_core" / module) == _python_files(_ROOT / "modules" / module / "src" / "modulith_core" / module)
+    for name in shipped:
+        assert _python_files(package / "modulith_core" / name) == _python_files(_ROOT / "modules" / name / "src" / "modulith_core" / name), name
 
 
 @pytest.mark.parametrize("module", _MODULES)
@@ -177,3 +181,34 @@ def test_get_person_reads_the_person_from_dynamodb_inside_the_lambda_runtime(per
     response = _invoke(person_runtime, load_event("packaging", "http_api_v2_get_person"))
 
     assert to_json_response(response) == load_response("packaging", "get_person_200")
+
+
+@pytest.fixture
+def organizations_runtime(dynamodb: DynamoDbLocal) -> Iterator[str]:
+    yield from _start_runtime(
+        "organizations",
+        "modulith_core.organizations.lambdas.http_function.handler",
+        {
+            "ORGANIZATIONS_TABLE_NAME": "organizations",
+            "ORGANIZATION_SLUGS_TABLE_NAME": "organization-slugs",
+            "MEMBERS_TABLE_NAME": "members",
+            "SUBSCRIBER_COUNTERS_TABLE_NAME": "subscriber-counters",
+            "PERSONS_TABLE_NAME": "persons",
+            "DYNAMODB_ENDPOINT_URL": dynamodb.endpoint_from_containers,
+        },
+    )
+
+
+def test_create_organization_rejects_a_request_without_body_inside_the_lambda_runtime(organizations_runtime: str) -> None:
+    # Answers 400 before any AWS call: proves the artifact imports and wires the person client without a network
+    response = _invoke(organizations_runtime, load_event("packaging", "http_api_v2_create_organization_without_body"))
+
+    assert to_json_response(response) == load_response("packaging", "create_organization_400")
+
+
+@pytest.mark.dynamodb_items("organization-slugs", "los_pinos_padel.json")
+@pytest.mark.dynamodb_items("organizations", "los_pinos_padel.json")
+def test_check_organization_slug_reads_the_slugs_from_dynamodb_inside_the_lambda_runtime(organizations_runtime: str) -> None:
+    response = _invoke(organizations_runtime, load_event("packaging", "http_api_v2_check_organization_slug"))
+
+    assert to_json_response(response) == load_response("packaging", "check_organization_slug_200_taken")

@@ -1,0 +1,12 @@
+{
+  "statusCode": 200,
+  "headers": {
+    "Content-Type": "application/json"
+  },
+  "isBase64Encoded": false,
+  "cookies": [],
+  "body": {
+    "slug": "los-pinos-padel",
+    "status": "AVAILABLE"
+  }
+}

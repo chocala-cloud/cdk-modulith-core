@@ -1,0 +1,12 @@
+{
+  "statusCode": 400,
+  "headers": {
+    "Content-Type": "application/json"
+  },
+  "isBase64Encoded": false,
+  "cookies": [],
+  "body": {
+    "code": "slug_reserved",
+    "message": "slug 'admin' is reserved"
+  }
+}

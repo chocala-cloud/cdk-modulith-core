@@ -1,0 +1,23 @@
+{
+  "statusCode": 200,
+  "headers": {
+    "Content-Type": "application/json"
+  },
+  "isBase64Encoded": false,
+  "cookies": [],
+  "body": [
+    {
+      "orgId": "01JF8XKQ6R4M3N2P1Q0R9S8T7V",
+      "slug": "los-pinos-padel",
+      "name": "Los Pinos Pádel",
+      "category": "SPORTS",
+      "kind": "SPORTS_TEAM",
+      "kindDetails": {
+        "sport": "Pádel"
+      },
+      "timeZone": "Europe/Madrid",
+      "createdByPersonId": "01JC5Z8Y6QXD2PHWEXH1FBKA6G",
+      "createdAt": "2026-12-09T18:00:00.000Z"
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "statusCode": 403,
+  "headers": {
+    "Content-Type": "application/json"
+  },
+  "isBase64Encoded": false,
+  "cookies": [],
+  "body": {
+    "code": "organization_limit_reached",
+    "message": "subscriber '01JC5Z8Y6QXD2PHWEXH1FBKA6G' already holds all its free organizations"
+  }
+}

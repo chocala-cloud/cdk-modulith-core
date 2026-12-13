@@ -1,0 +1,123 @@
+{
+  "no-name": {
+    "slug": "los-pinos-padel",
+    "kind": "SPORTS_TEAM",
+    "kindDetails": {
+      "sport": "Pádel"
+    },
+    "timeZone": "Europe/Madrid"
+  },
+  "blank-name": {
+    "name": "   ",
+    "slug": "los-pinos-padel",
+    "kind": "SPORTS_TEAM",
+    "kindDetails": {
+      "sport": "Pádel"
+    },
+    "timeZone": "Europe/Madrid"
+  },
+  "long-name": {
+    "name": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "slug": "los-pinos-padel",
+    "kind": "SPORTS_TEAM",
+    "kindDetails": {
+      "sport": "Pádel"
+    },
+    "timeZone": "Europe/Madrid"
+  },
+  "no-slug": {
+    "name": "Los Pinos Pádel",
+    "kind": "SPORTS_TEAM",
+    "kindDetails": {
+      "sport": "Pádel"
+    },
+    "timeZone": "Europe/Madrid"
+  },
+  "no-kind": {
+    "name": "Los Pinos Pádel",
+    "slug": "los-pinos-padel",
+    "kindDetails": {
+      "sport": "Pádel"
+    },
+    "timeZone": "Europe/Madrid"
+  },
+  "unknown-kind": {
+    "name": "Los Pinos Pádel",
+    "slug": "los-pinos-padel",
+    "kind": "BAND",
+    "kindDetails": {
+      "sport": "Pádel"
+    },
+    "timeZone": "Europe/Madrid"
+  },
+  "no-time-zone": {
+    "name": "Los Pinos Pádel",
+    "slug": "los-pinos-padel",
+    "kind": "SPORTS_TEAM",
+    "kindDetails": {
+      "sport": "Pádel"
+    }
+  },
+  "unknown-time-zone": {
+    "name": "Los Pinos Pádel",
+    "slug": "los-pinos-padel",
+    "kind": "SPORTS_TEAM",
+    "kindDetails": {
+      "sport": "Pádel"
+    },
+    "timeZone": "Europe/Atlantis"
+  },
+  "unknown-field": {
+    "name": "Los Pinos Pádel",
+    "slug": "los-pinos-padel",
+    "kind": "SPORTS_TEAM",
+    "kindDetails": {
+      "sport": "Pádel"
+    },
+    "timeZone": "Europe/Madrid",
+    "plan": "FREE"
+  },
+  "detail-of-another-kind": {
+    "name": "Los Pinos Pádel",
+    "slug": "los-pinos-padel",
+    "kind": "SPORTS_TEAM",
+    "kindDetails": {
+      "game": "Rocket League"
+    },
+    "timeZone": "Europe/Madrid"
+  },
+  "blank-detail": {
+    "name": "Los Pinos Pádel",
+    "slug": "los-pinos-padel",
+    "kind": "SPORTS_TEAM",
+    "kindDetails": {
+      "sport": "  "
+    },
+    "timeZone": "Europe/Madrid"
+  },
+  "long-detail": {
+    "name": "Los Pinos Pádel",
+    "slug": "los-pinos-padel",
+    "kind": "SPORTS_TEAM",
+    "kindDetails": {
+      "sport": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+    },
+    "timeZone": "Europe/Madrid"
+  },
+  "details-not-an-object": {
+    "name": "Los Pinos Pádel",
+    "slug": "los-pinos-padel",
+    "kind": "SPORTS_TEAM",
+    "kindDetails": "Pádel",
+    "timeZone": "Europe/Madrid"
+  },
+  "size-outside-its-list": {
+    "name": "Los Pinos Pádel",
+    "slug": "los-pinos-padel",
+    "timeZone": "Europe/Madrid",
+    "kind": "COMPANY",
+    "kindDetails": {
+      "size": "HUGE"
+    }
+  }
+}
