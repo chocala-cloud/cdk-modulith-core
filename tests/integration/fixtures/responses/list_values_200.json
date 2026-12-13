@@ -1,0 +1,24 @@
+{
+  "statusCode": 200,
+  "headers": { "Content-Type": "application/json" },
+  "isBase64Encoded": false,
+  "cookies": [],
+  "body": [
+    {
+      "code": "EFFORT",
+      "name": "Effort",
+      "description": "Gives everything in every practice and every game.",
+      "categories": ["SPORTS"],
+      "kinds": [],
+      "plans": ["FREE"]
+    },
+    {
+      "code": "GOOD_AIM",
+      "name": "Good aim",
+      "description": "Lands the shot that decides the round.",
+      "categories": [],
+      "kinds": ["ESPORTS_TEAM"],
+      "plans": ["FREE"]
+    }
+  ]
+}

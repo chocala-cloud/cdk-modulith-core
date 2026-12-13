@@ -1,0 +1,2 @@
+class NotInCatalogError(Exception):
+    pass

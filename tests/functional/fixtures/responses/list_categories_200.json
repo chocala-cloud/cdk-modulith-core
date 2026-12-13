@@ -1,0 +1,70 @@
+{
+  "statusCode": 200,
+  "headers": {
+    "Content-Type": "application/json"
+  },
+  "isBase64Encoded": false,
+  "cookies": [],
+  "body": [
+    {
+      "code": "WORK",
+      "name": "Work",
+      "kinds": [
+        {
+          "code": "COMPANY",
+          "name": "A company"
+        },
+        {
+          "code": "COMPANY_TEAM",
+          "name": "A team in a company"
+        }
+      ]
+    },
+    {
+      "code": "SPORTS",
+      "name": "Sports and esports",
+      "kinds": [
+        {
+          "code": "SPORTS_TEAM",
+          "name": "Sports team or club"
+        },
+        {
+          "code": "ESPORTS_TEAM",
+          "name": "Esports team"
+        }
+      ]
+    },
+    {
+      "code": "EDUCATION",
+      "name": "Education",
+      "kinds": [
+        {
+          "code": "STUDENTS",
+          "name": "Students"
+        },
+        {
+          "code": "CLASS",
+          "name": "A class or course"
+        }
+      ]
+    },
+    {
+      "code": "COMMUNITY",
+      "name": "Community and personal",
+      "kinds": [
+        {
+          "code": "VOLUNTEERS",
+          "name": "Volunteers or non-profit"
+        },
+        {
+          "code": "FRIENDS_FAMILY",
+          "name": "Friends and family"
+        },
+        {
+          "code": "OTHER",
+          "name": "Something else"
+        }
+      ]
+    }
+  ]
+}

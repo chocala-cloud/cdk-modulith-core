@@ -9,6 +9,7 @@ include_external_packages = True
 name = Modules are independent
 type = independence
 modules =
+    modulith_core.catalog
     modulith_core.organizations
     modulith_core.person
 # A module calls another only from its internal outbound adapter into the callee's internal client, wired by its lambdas

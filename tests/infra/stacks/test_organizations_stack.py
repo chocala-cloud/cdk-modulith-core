@@ -99,7 +99,7 @@ def prod(tmp_path: Path) -> Template:
 def test_owns_the_function_its_routes_and_the_organization_created_pipe(dev: Template) -> None:
     dev.resource_count_is("AWS::Lambda::Function", 1)
     dev.resource_count_is("AWS::IAM::Role", 2)
-    dev.resource_count_is("AWS::IAM::Policy", 2)
+    dev.resource_count_is("AWS::IAM::Policy", 1)
     dev.resource_count_is("AWS::Logs::LogGroup", 1)
     dev.resource_count_is("AWS::ApiGatewayV2::Route", 3)
     dev.resource_count_is("AWS::ApiGatewayV2::Integration", 3)
@@ -175,19 +175,38 @@ def test_organizations_function_can_only_send_traces_and_use_its_tables_and_read
 
 
 def test_pipe_role_can_only_read_the_stream_publish_on_the_bus_and_dead_letter(dev: Template) -> None:
-    policy = _resource(dev, "AWS::IAM::Policy", "OrganizationEventsPipeRoleDefaultPolicy857C409D")["Properties"]
+    role = _resource(dev, "AWS::IAM::Role", "OrganizationEventsPipeRoleB746D597")["Properties"]
 
-    assert policy["PolicyDocument"]["Statement"] == [
+    assert role["Policies"] == [
         {
-            "Action": ["dynamodb:DescribeStream", "dynamodb:GetRecords", "dynamodb:GetShardIterator"],
-            "Effect": "Allow",
-            "Resource": _ORGANIZATIONS_STREAM_ARN,
-        },
-        _LIST_STREAMS,
-        {"Action": "events:PutEvents", "Effect": "Allow", "Resource": _EVENT_BUS_ARN},
-        {"Action": "sqs:SendMessage", "Effect": "Allow", "Resource": _DEAD_LETTER_QUEUE_ARN},
+            "PolicyName": "OrganizationEventsPipePolicy",
+            "PolicyDocument": {
+                "Statement": [
+                    {
+                        "Action": ["dynamodb:DescribeStream", "dynamodb:GetRecords", "dynamodb:GetShardIterator"],
+                        "Effect": "Allow",
+                        "Resource": _ORGANIZATIONS_STREAM_ARN,
+                    },
+                    _LIST_STREAMS,
+                    {"Action": "events:PutEvents", "Effect": "Allow", "Resource": _EVENT_BUS_ARN},
+                    {"Action": "sqs:SendMessage", "Effect": "Allow", "Resource": _DEAD_LETTER_QUEUE_ARN},
+                ],
+                "Version": "2012-10-17",
+            },
+        }
     ]
-    assert policy["Roles"] == [{"Ref": "OrganizationEventsPipeRoleB746D597"}]
+
+
+def test_no_separate_policy_grants_the_pipe_role_so_the_pipe_never_starts_without_its_permissions(dev: Template) -> None:
+    policies = dev.find_resources("AWS::IAM::Policy")
+    assert policies, "no policy in the template: the check would be vacuous"
+
+    attached_roles: list[object] = []
+    for policy in policies.values():
+        attached_roles.extend(policy["Properties"]["Roles"])
+
+    # The pipe waits only for its role: a separate policy may attach after the pipe has checked its access
+    assert {"Ref": "OrganizationEventsPipeRoleB746D597"} not in attached_roles
 
 
 def test_pipe_role_is_assumed_only_by_pipes(dev: Template) -> None:
@@ -200,9 +219,12 @@ def test_pipe_role_is_assumed_only_by_pipes(dev: Template) -> None:
 
 
 def test_no_statement_grants_a_wildcard_but_x_ray_and_list_streams(dev: Template) -> None:
+    documents = [policy["Properties"]["PolicyDocument"] for policy in dev.find_resources("AWS::IAM::Policy").values()]
+    for role in dev.find_resources("AWS::IAM::Role").values():
+        documents.extend(inline["PolicyDocument"] for inline in role["Properties"].get("Policies", []))
     statements: list[dict[str, Any]] = []
-    for policy in dev.find_resources("AWS::IAM::Policy").values():
-        statements.extend(policy["Properties"]["PolicyDocument"]["Statement"])
+    for document in documents:
+        statements.extend(document["Statement"])
     assert statements, "no statement found: the wildcard check would be vacuous"
 
     wildcards = [statement for statement in statements if "*" in json.dumps(statement["Action"]) or "*" in json.dumps(statement["Resource"])]
@@ -427,7 +449,6 @@ def test_logical_ids_never_change(dev: Template) -> None:
         "OrganizationEventsDeadLetterQueue16568E44",
         "OrganizationEventsDeadLetterQueueAlarm0DD62380",
         "OrganizationEventsPipeRoleB746D597",
-        "OrganizationEventsPipeRoleDefaultPolicy857C409D",
         "OrganizationsHttpFunction9541C5E9",
         "OrganizationsHttpFunctionServiceRole4892A0C2",
         "OrganizationsHttpFunctionServiceRoleDefaultPolicy7D0A174D",

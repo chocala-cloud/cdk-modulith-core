@@ -7,7 +7,7 @@ from aws_cdk.aws_apigatewayv2 import HttpApi, HttpAuthorizer, HttpMethod, HttpRo
 from aws_cdk.aws_apigatewayv2_integrations import HttpLambdaIntegration
 from aws_cdk.aws_cloudwatch import Alarm, ComparisonOperator, TreatMissingData
 from aws_cdk.aws_dynamodb import ITableV2
-from aws_cdk.aws_iam import PolicyStatement, Role, ServicePrincipal
+from aws_cdk.aws_iam import PolicyDocument, PolicyStatement, Role, ServicePrincipal
 from aws_cdk.aws_lambda import Architecture, Code, Function, LoggingFormat, Runtime, Tracing
 from aws_cdk.aws_logs import LogGroup, RetentionDays
 from aws_cdk.aws_pipes import CfnPipe
@@ -200,16 +200,25 @@ class OrganizationsStack(Stack):
             treat_missing_data=TreatMissingData.NOT_BREACHING,
         )
 
-        pipe_role = Role(self, "OrganizationEventsPipeRole", assumed_by=ServicePrincipal("pipes.amazonaws.com"))
-        pipe_role.add_to_policy(
-            PolicyStatement(
-                actions=["dynamodb:DescribeStream", "dynamodb:GetRecords", "dynamodb:GetShardIterator"],
-                resources=[organizations_table_stream_arn],
-            )
+        # Inline, never add_to_policy: the pipe checks its access on create, and a separate policy can attach after it
+        pipe_role = Role(
+            self,
+            "OrganizationEventsPipeRole",
+            assumed_by=ServicePrincipal("pipes.amazonaws.com"),
+            inline_policies={
+                "OrganizationEventsPipePolicy": PolicyDocument(
+                    statements=[
+                        PolicyStatement(
+                            actions=["dynamodb:DescribeStream", "dynamodb:GetRecords", "dynamodb:GetShardIterator"],
+                            resources=[organizations_table_stream_arn],
+                        ),
+                        PolicyStatement(actions=["dynamodb:ListStreams"], resources=["*"]),
+                        PolicyStatement(actions=["events:PutEvents"], resources=[event_bus_arn]),
+                        PolicyStatement(actions=["sqs:SendMessage"], resources=[events_dead_letter_queue.queue_arn]),
+                    ]
+                )
+            },
         )
-        pipe_role.add_to_policy(PolicyStatement(actions=["dynamodb:ListStreams"], resources=["*"]))
-        pipe_role.add_to_policy(PolicyStatement(actions=["events:PutEvents"], resources=[event_bus_arn]))
-        pipe_role.add_to_policy(PolicyStatement(actions=["sqs:SendMessage"], resources=[events_dead_letter_queue.queue_arn]))
 
         CfnPipe(
             self,

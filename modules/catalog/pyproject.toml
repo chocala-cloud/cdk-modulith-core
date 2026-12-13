@@ -1,0 +1,15 @@
+[project]
+name = "modulith-core-catalog"
+version = "0.1.0"
+description = "Catalog module: the categories, kinds, values and plans the platform offers"
+requires-python = ">=3.14,<3.15"
+dependencies = [
+  "aws-lambda-powertools>=3.0",
+]
+
+[build-system]
+requires = ["uv_build>=0.13.1,<0.14"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "modulith_core.catalog"
