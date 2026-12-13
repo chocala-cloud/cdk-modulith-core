@@ -4,14 +4,15 @@
 
 The domain of [Chocala](https://github.com/chocala-cloud/ai-product-engineering-context) as a modular
 monolith: one repository of independent Python modules, each with its own AWS CDK stacks, DynamoDB tables
-and one HTTP function. Today it holds the person module.
+and one HTTP function. Today it holds the person, organizations and catalog modules.
 
 ## Why it exists
 
 Chocala is a SaaS where the members of an organization recognise each other with kudos. Its business
-rules live here, one module per part of the domain: person today, and organizations, subscriptions,
-billing and kudos as the product grows. Each module is a future service. Keeping them in one repository
-keeps them cheap to change together, while the rules below keep them apart enough to split later:
+rules live here, one module per part of the domain: person, organizations and catalog today, and
+subscriptions, billing and kudos as the product grows. Each module is a future service. Keeping them in
+one repository keeps them cheap to change together, while the rules below keep them apart enough to split
+later:
 
 - **One HTTP function per module**, which routes in-process; separate functions only for authorizers,
   event consumers and jobs
@@ -38,7 +39,10 @@ each in its own account.
   IDs the BFF publishes in SSM Parameter Store.
 - **`ModulithCorePersonData`** holds the `persons` table, on demand, with point-in-time recovery and
   retained if the stack is deleted.
-- **`ModulithCoreCloudWatch`** draws a dashboard of the module's functions.
+- **`ModulithCoreCatalog`** holds the catalog module's function, on Python 3.14 and arm64, with X-Ray. It
+  registers `GET /v1/organizations/categories`, `GET /v1/values` and `GET /v1/plans` on the BFF's web API,
+  behind the session authorizer. Its content is constants in its code, so it has no data stack yet.
+- **`ModulithCoreCloudWatch`** draws a dashboard of the modules' functions.
 - **`GithubAccessModulithCore`** holds the roles GitHub Actions assumes through OIDC to diff and deploy.
 
 Inside, each module is hexagonal: `domain` (model, ports and use cases, with no I/O), `adapter`
@@ -113,6 +117,16 @@ cookie, never directly:
 - `GET /v1/people/me` returns it: `200` with the person, or `404` with `code: person_not_found` before
   onboarding.
 
+The catalog module serves what the onboarding shows, each list as a bare JSON array of codes and English
+names that the web translates by code:
+
+- `GET /v1/organizations/categories`: the categories of group, each with its kinds.
+- `GET /v1/values`: every value, with the categories, kinds and plans it can be assigned to.
+- `GET /v1/plans`: the plans and their entitlements; today only `FREE`.
+
+Other modules read the values a group starts with, and a plan's entitlements, through the catalog's
+internal client, `CatalogInternalClient`.
+
 The requests and responses are the functional tests' fixtures, in
 [`tests/functional/fixtures/`](tests/functional/fixtures). To run the function with them on your
 machine, against DynamoDB Local:
@@ -146,7 +160,8 @@ functional fixture for each route.
 ## Security
 
 - **No long-lived credentials.** CI uses GitHub OIDC roles; people use AWS SSO.
-- **Least privilege.** The person function may only get and put items in `persons`.
+- **Least privilege.** The person function may only get and put items in `persons`; the catalog function
+  has no data permission at all.
 - **Every route has an authorizer.** The routes are registered behind the BFF's session authorizer; the
   function trusts the user context the authorizer builds, never the request body, for who is calling.
 - **Reporting a vulnerability:** use this repository's Security tab, _Report a vulnerability_, rather
@@ -161,9 +176,10 @@ conventions in the context repository's
 
 ## Status
 
-The person module is deployed in both environments. The organizations, subscriptions, billing and kudos
-modules are agreed and not built yet; the target is told in the context repository. Work in progress is
-tracked in this repository's [issues](https://github.com/chocala-cloud/cdk-modulith-core/issues).
+The person module is deployed in both environments; the organizations and catalog modules are built and
+deploy to development from `main`. The subscriptions, billing and kudos modules are agreed and not built
+yet; the target is told in the context repository. Work in progress is tracked in this repository's
+[issues](https://github.com/chocala-cloud/cdk-modulith-core/issues).
 
 ## Licence
 

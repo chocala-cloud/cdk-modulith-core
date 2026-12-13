@@ -3,6 +3,7 @@ from pathlib import Path
 from aws_cdk import App, Environment
 
 from infra.config.environments import environments
+from infra.stacks.catalog_stack import CatalogStack
 from infra.stacks.cloudwatch_stack import CloudWatchStack
 from infra.stacks.github_access_stack import GithubAccessStack
 from infra.stacks.organizations_data_stack import OrganizationsDataStack
@@ -57,12 +58,21 @@ def build_app(dist: Path = DIST) -> App:
             termination_protection=config.termination_protection,
             description=f"Modulith Core Organizations Stack ({config.env})",
         )
+        catalog_stack = CatalogStack(
+            app,
+            f"ModulithCoreCatalog-{config.env_slug}",
+            environment_config=config,
+            env=env,
+            code_path=dist / "catalog" / "package",
+            termination_protection=config.termination_protection,
+            description=f"Modulith Core Catalog Stack ({config.env})",
+        )
         CloudWatchStack(
             app,
             f"ModulithCoreCloudWatch-{config.env_slug}",
             environment_config=config,
             env=env,
-            functions=person_stack.functions + organizations_stack.functions,
+            functions=person_stack.functions + organizations_stack.functions + catalog_stack.functions,
             termination_protection=config.termination_protection,
             description=f"Modulith Core CloudWatch Stack ({config.env})",
         )
