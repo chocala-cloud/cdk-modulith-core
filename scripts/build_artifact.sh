@@ -28,7 +28,12 @@ for module_dir in "$ROOT"/modules/*/; do
     --quiet
 
   # modulith_core is a namespace package: never ship a modulith_core/__init__.py
-  cp -R "$module_dir/src/modulith_core/$module" "$package/modulith_core/"
+  # The module and every module it depends on: uv lists the workspace members as editable lines
+  members="$(uv export --project "$ROOT" --package "modulith-core-$module" --frozen --no-default-groups --quiet \
+    | sed -n 's|^-e \./modules/||p')"
+  for member in $members; do
+    cp -R "$ROOT/modules/$member/src/modulith_core/$member" "$package/modulith_core/"
+  done
   find "$package/modulith_core" -name "__pycache__" -type d -prune -exec rm -rf {} +
 
   (cd "$package" && zip -qrX "$out/modulith_core_$module.zip" .)
