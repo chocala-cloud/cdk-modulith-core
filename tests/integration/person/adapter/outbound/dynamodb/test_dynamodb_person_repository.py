@@ -141,6 +141,13 @@ def test_find_by_identity_id_returns_the_stored_person(persons_table: Table, per
     assert found == person
 
 
+@pytest.mark.dynamodb_items("persons", "ana_with_lowercase_status.json")
+def test_find_by_identity_id_reads_a_person_stored_with_the_lowercase_status_as_active(persons_table: Table) -> None:
+    found = _repository(persons_table).find_by_identity_id(TEST_IDENTITY_ID)
+
+    assert found == TEST_PERSON
+
+
 @pytest.mark.dynamodb_items("persons", "luis.json")
 def test_find_by_identity_id_returns_none_when_the_identity_has_no_person(persons_table: Table) -> None:
     found = _repository(persons_table).find_by_identity_id(TEST_IDENTITY_ID)

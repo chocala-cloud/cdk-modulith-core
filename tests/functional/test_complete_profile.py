@@ -56,6 +56,13 @@ def test_complete_profile_twice_returns_the_same_person(persons_table: Table) ->
     assert len(persons_table.scan()["Items"]) == 1
 
 
+@pytest.mark.dynamodb_items("persons", "ana_with_lowercase_status.json")
+def test_complete_profile_stored_with_the_lowercase_status_reads_as_active() -> None:
+    response = _get_person()
+
+    assert_matches(response, load_response("functional", "get_person_200"))
+
+
 # The fixture simulates an 80-bit hash collision: the derived key already holds another identity's person
 @pytest.mark.dynamodb_items("persons", "ana_of_another_identity.json")
 def test_complete_profile_never_returns_the_person_of_another_identity(persons_table: Table) -> None:

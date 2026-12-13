@@ -8,7 +8,7 @@ IdentityId = NewType("IdentityId", str)
 
 
 class PersonStatus(StrEnum):
-    ACTIVE = "active"
+    ACTIVE = "ACTIVE"
 
 
 class Salutation(StrEnum):

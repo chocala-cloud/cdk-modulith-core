@@ -135,7 +135,8 @@ def _to_person(item: Mapping[str, Any]) -> Person:
         travel_docs=tuple(_to_travel_document(document) for document in item["travelDocs"]),
         phones=tuple(_to_phone(phone) for phone in item["phones"]),
         addresses=tuple(_to_address(address) for address in item["addresses"]),
-        status=PersonStatus(str(item["status"])),
+        # Persons stored before AVL-76's backfill hold "active": without upper() reading them fails and GET /v1/people/me answers 500
+        status=PersonStatus(str(item["status"]).upper()),
         created_at=datetime.fromisoformat(str(item["createdAt"])),
         updated_at=datetime.fromisoformat(str(item["updatedAt"])),
     )
