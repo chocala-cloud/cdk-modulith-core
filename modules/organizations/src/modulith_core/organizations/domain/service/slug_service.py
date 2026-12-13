@@ -49,7 +49,10 @@ def build_slug_candidates(slug: Slug) -> tuple[Slug, ...]:
     for number in _SUGGESTION_NUMBERS:
         suffix = f"-{number}"
         base = slug[: SLUG_MAX_LENGTH - len(suffix)].rstrip("-")
-        candidates.append(Slug(base + suffix))
+        candidate = Slug(base + suffix)
+        # A 39-character slug ending in its own suffix is its own candidate: BatchGetItem refuses repeated keys
+        if candidate != slug:
+            candidates.append(candidate)
     return tuple(candidates)
 
 

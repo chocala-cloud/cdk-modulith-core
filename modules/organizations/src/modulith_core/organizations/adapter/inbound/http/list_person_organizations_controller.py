@@ -1,5 +1,5 @@
 import json
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from typing import Any
 
 from aws_lambda_powertools.event_handler import Response, content_types
@@ -20,11 +20,11 @@ def handle(event: dict[str, Any], port: ListPersonOrganizationsPort) -> Response
     authorizer = request.requestContext.authorizer
     user_context = UserContext.model_validate(authorizer.lambda_value if authorizer else None)
     if not user_context.person_id:
-        return _response(200, {"organizations": []})
+        return _response(200, [])
 
     organizations = port.handle(ListPersonOrganizationsInputValue(person_id=PersonId(user_context.person_id)))
-    return _response(200, {"organizations": [to_organization_body(organization) for organization in organizations]})
+    return _response(200, [to_organization_body(organization) for organization in organizations])
 
 
-def _response(status_code: int, body: Mapping[str, Any]) -> Response[str]:
+def _response(status_code: int, body: Sequence[Mapping[str, Any]]) -> Response[str]:
     return Response(status_code=status_code, content_type=content_types.APPLICATION_JSON, body=json.dumps(body))

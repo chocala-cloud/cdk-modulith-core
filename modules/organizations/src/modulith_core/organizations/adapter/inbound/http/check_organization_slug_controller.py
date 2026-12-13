@@ -7,6 +7,7 @@ from aws_lambda_powertools.utilities.parser import parse
 from aws_lambda_powertools.utilities.parser.models import APIGatewayProxyEventV2Model
 
 from modulith_core.organizations.domain.model.errors import InvalidSlugError
+from modulith_core.organizations.domain.model.slug import SlugStatus
 from modulith_core.organizations.domain.port.inbound.check_organization_slug_port import CheckOrganizationSlugInputValue, CheckOrganizationSlugPort
 
 
@@ -18,7 +19,10 @@ def handle(event: dict[str, Any], port: CheckOrganizationSlugPort) -> Response[s
     except InvalidSlugError as error:
         return _response(400, {"code": "slug_invalid", "message": str(error)})
 
-    return _response(200, {"slug": checked.slug, "status": checked.status.value, "suggestions": list(checked.suggestions)})
+    body: dict[str, Any] = {"slug": checked.slug, "status": checked.status.value}
+    if checked.status is SlugStatus.TAKEN:
+        body["suggestions"] = list(checked.suggestions)
+    return _response(200, body)
 
 
 def _response(status_code: int, body: Mapping[str, Any]) -> Response[str]:
