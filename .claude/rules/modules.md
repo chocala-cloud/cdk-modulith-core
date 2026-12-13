@@ -19,8 +19,9 @@ is deployed on its own.
   - **read-only grants** on another module's table, its ARN read from SSM;
   - **a function ARN** read from SSM, only when an event cannot do it and the caller is waiting.
 - A Lambda never invokes another Lambda to build a response.
-- **Events carry identifiers.** Personal data in an event is an exception that needs a reason: it lands in
-  every consumer's queue, dead-letter queue and logs.
+- **An event carries its resource**, as its module stores it, and the reason in its `type`. The Pipe's input
+  template is a `TypedDict` in the stack, so the event's shape is a class. Personal data in an event is an
+  exception that needs a reason: it lands in every consumer's queue, dead-letter queue and logs.
 
 ## What a module exposes
 

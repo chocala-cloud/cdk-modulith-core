@@ -38,7 +38,7 @@ _DESERIALIZER = TypeDeserializer()
 _CONDITIONAL_CHECK_FAILED = "ConditionalCheckFailed"
 _SLUG_ACTION = 0
 _SUBSCRIBER_COUNTER_ACTION = 1
-_ORGANIZATION_TYPE = "COMPANY"
+_ORGANIZATION_TYPE = "SINGLE"
 _BY_PERSON_INDEX = "byPerson"
 _BATCH_GET_MAX_KEYS = 100
 
@@ -108,27 +108,19 @@ class DynamoDbOrganizationRepository(OrganizationRepository):
             raise
         return created
 
-    def find_created_by(self, slug: Slug, person_id: PersonId) -> Organization | None:
+    def find_by_slug(self, slug: Slug) -> Organization | None:
         slug_item = self.organization_slugs.get_item(Key={"slug": slug}, ConsistentRead=True).get("Item")
         if slug_item is None:
             return None
         item = self.organizations.get_item(Key={"orgId": slug_item["orgId"]}, ConsistentRead=True).get("Item")
-        if item is None or item["createdByPersonId"] != person_id:
+        if item is None:
             return None
         return _to_organization(item)
 
-    def find_taken_slugs(self, slugs: tuple[Slug, ...]) -> frozenset[Slug]:
-        client = self.organization_slugs.meta.client
-        table_name = self.organization_slugs.name
-        request: Mapping[str, KeysAndAttributesUnionTypeDef] = {
-            table_name: {"Keys": [{"slug": {"S": slug}} for slug in slugs], "ProjectionExpression": "slug"}
-        }
-        taken: set[Slug] = set()
-        while request:
-            response = client.batch_get_item(RequestItems=request)
-            taken.update(Slug(item["slug"]["S"]) for item in response["Responses"].get(table_name, []))
-            request = response.get("UnprocessedKeys", {})
-        return frozenset(taken)
+    def find_by_slugs(self, slugs: tuple[Slug, ...]) -> tuple[Organization, ...]:
+        org_ids = self._find_org_ids_by_slug(slugs)
+        items = self._find_organization_items(org_ids)
+        return tuple(_to_organization(item) for item in items.values())
 
     def find_by_person(self, person_id: PersonId) -> tuple[Organization, ...]:
         org_ids = self._find_active_org_ids(person_id)
@@ -144,6 +136,19 @@ class DynamoDbOrganizationRepository(OrganizationRepository):
             if "LastEvaluatedKey" not in response:
                 return tuple(org_ids)
             query["ExclusiveStartKey"] = response["LastEvaluatedKey"]
+
+    def _find_org_ids_by_slug(self, slugs: tuple[Slug, ...]) -> tuple[str, ...]:
+        client = self.organization_slugs.meta.client
+        table_name = self.organization_slugs.name
+        request: Mapping[str, KeysAndAttributesUnionTypeDef] = {
+            table_name: {"Keys": [{"slug": {"S": slug}} for slug in slugs], "ProjectionExpression": "orgId", "ConsistentRead": True}
+        }
+        org_ids: list[str] = []
+        while request:
+            response = client.batch_get_item(RequestItems=request)
+            org_ids.extend(item["orgId"]["S"] for item in response["Responses"].get(table_name, []))
+            request = response.get("UnprocessedKeys", {})
+        return tuple(org_ids)
 
     def _find_organization_items(self, org_ids: tuple[str, ...]) -> dict[str, dict[str, Any]]:
         client = self.organizations.meta.client
@@ -194,12 +199,9 @@ def _to_organization_item(org_id: OrganizationId, organization: Organization, ti
 
 
 def _to_member_item(org_id: OrganizationId, member: Member, timestamp: str) -> dict[str, Any]:
-    attributes = {
+    return {
         "orgId": org_id,
         "personId": member.person.id,
-        "firstName": member.person.first_name,
-        "lastName": member.person.last_name,
-        "email": member.person.email,
         "role": member.role.value,
         "scope": member.scope.value,
         "status": member.status.value,
@@ -207,7 +209,6 @@ def _to_member_item(org_id: OrganizationId, member: Member, timestamp: str) -> d
         "joinedAt": timestamp,
         "updatedAt": timestamp,
     }
-    return {name: value for name, value in attributes.items() if value is not None}
 
 
 def _to_kind_details(kind: GroupKind) -> dict[str, str]:

@@ -20,7 +20,8 @@ class CheckOrganizationSlugUseCase(CheckOrganizationSlugPort):
         if is_reserved_slug(slug):
             return CheckOrganizationSlugOutputValue(slug=slug, status=SlugStatus.RESERVED)
         candidates = build_slug_candidates(slug)
-        taken = self.organization_repository.find_taken_slugs((slug, *candidates))
+        holders = self.organization_repository.find_by_slugs((slug, *candidates))
+        taken = frozenset(holder.slug for holder in holders)
         if slug not in taken:
             return CheckOrganizationSlugOutputValue(slug=slug, status=SlugStatus.AVAILABLE)
         return CheckOrganizationSlugOutputValue(slug=slug, status=SlugStatus.TAKEN, suggestions=pick_free_slugs(candidates, taken))

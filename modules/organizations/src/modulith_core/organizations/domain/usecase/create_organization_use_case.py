@@ -38,9 +38,10 @@ class CreateOrganizationUseCase(CreateOrganizationPort):
         try:
             return self.organization_repository.create(organization, correlation_id=create_organization_input_value.correlation_id)
         except SlugTakenError as error:
-            own = self.organization_repository.find_created_by(slug, person.id)
-            if own is not None:
-                return own
+            existing = self.organization_repository.find_by_slug(slug)
+            if existing is not None and existing.created_by_person_id == person.id:
+                return existing
             candidates = build_slug_candidates(slug)
-            taken = self.organization_repository.find_taken_slugs(candidates)
+            holders = self.organization_repository.find_by_slugs(candidates)
+            taken = frozenset(holder.slug for holder in holders)
             raise SlugTakenError(slug, pick_free_slugs(candidates, taken)) from error

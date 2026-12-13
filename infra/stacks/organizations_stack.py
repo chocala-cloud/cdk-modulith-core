@@ -1,6 +1,6 @@
 import json
 from pathlib import Path
-from typing import Any
+from typing import Any, TypedDict
 
 from aws_cdk import Duration, RemovalPolicy, Stack, Tags
 from aws_cdk.aws_apigatewayv2 import HttpApi, HttpAuthorizer, HttpMethod, HttpRouteKey
@@ -18,21 +18,46 @@ from constructs import Construct
 from infra.config.environment import EnvironmentConfig
 from infra.web_api_route import WebApiRoute
 
-_ORGANIZATION_CREATED_TEMPLATE = """{
-  "id": "<$.eventID>",
-  "type": "organization.created",
-  "version": "1",
-  "occurredAt": "<$.dynamodb.NewImage.createdAt.S>",
-  "orgId": "<$.dynamodb.NewImage.orgId.S>",
-  "correlationId": "<$.dynamodb.NewImage.correlationId.S>",
-  "data": {
-    "createdByPersonId": "<$.dynamodb.NewImage.createdByPersonId.S>",
-    "subscriberId": "<$.dynamodb.NewImage.subscriberId.S>",
-    "timeZone": "<$.dynamodb.NewImage.timeZone.S>",
-    "category": "<$.dynamodb.NewImage.category.S>",
-    "kind": "<$.dynamodb.NewImage.kind.S>"
-  }
-}"""
+
+class OrganizationCreatedData(TypedDict):
+    slug: str
+    name: str
+    category: str
+    kind: str
+    timeZone: str
+    createdByPersonId: str
+    subscriberId: str
+    createdAt: str
+
+
+class OrganizationCreatedEvent(TypedDict):
+    id: str
+    type: str
+    version: str
+    occurredAt: str
+    orgId: str
+    correlationId: str
+    data: OrganizationCreatedData
+
+
+_ORGANIZATION_CREATED_EVENT: OrganizationCreatedEvent = {
+    "id": "<$.eventID>",
+    "type": "organization.created",
+    "version": "1",
+    "occurredAt": "<$.dynamodb.NewImage.createdAt.S>",
+    "orgId": "<$.dynamodb.NewImage.orgId.S>",
+    "correlationId": "<$.dynamodb.NewImage.correlationId.S>",
+    "data": {
+        "slug": "<$.dynamodb.NewImage.slug.S>",
+        "name": "<$.dynamodb.NewImage.name.S>",
+        "category": "<$.dynamodb.NewImage.category.S>",
+        "kind": "<$.dynamodb.NewImage.kind.S>",
+        "timeZone": "<$.dynamodb.NewImage.timeZone.S>",
+        "createdByPersonId": "<$.dynamodb.NewImage.createdByPersonId.S>",
+        "subscriberId": "<$.dynamodb.NewImage.subscriberId.S>",
+        "createdAt": "<$.dynamodb.NewImage.createdAt.S>",
+    },
+}
 
 
 class OrganizationsStack(Stack):
@@ -205,6 +230,6 @@ class OrganizationsStack(Stack):
                     source="modulith-core.organizations",
                     detail_type="organization.created",
                 ),
-                input_template=_ORGANIZATION_CREATED_TEMPLATE,
+                input_template=json.dumps(_ORGANIZATION_CREATED_EVENT),
             ),
         )

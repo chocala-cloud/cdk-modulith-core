@@ -12,13 +12,14 @@ class OrganizationRepository(Protocol):
         OrganizationLimitReachedError, writing nothing."""
         ...
 
-    def find_created_by(self, slug: Slug, person_id: PersonId) -> Organization | None:
-        """Returns the organization of the slug when the person created it, read strongly consistent, without its
-        members; otherwise None."""
+    def find_by_slug(self, slug: Slug) -> Organization | None:
+        """Returns the organization that holds the slug, read strongly consistent, without its members; None when no
+        organization holds it."""
         ...
 
-    def find_taken_slugs(self, slugs: tuple[Slug, ...]) -> frozenset[Slug]:
-        """Returns which of the slugs belong to an organization, read eventually consistent."""
+    def find_by_slugs(self, slugs: tuple[Slug, ...]) -> tuple[Organization, ...]:
+        """Returns the organizations that hold the slugs, in no order, read strongly consistent, without their
+        members. A slug no organization holds adds none."""
         ...
 
     def find_by_person(self, person_id: PersonId) -> tuple[Organization, ...]:
