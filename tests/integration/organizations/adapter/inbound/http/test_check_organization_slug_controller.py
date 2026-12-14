@@ -23,6 +23,7 @@ _TAKEN = CheckOrganizationSlugOutputValue(
     status=SlugStatus.TAKEN,
     suggestions=(Slug("los-pinos-padel-2"), Slug("los-pinos-padel-3"), Slug("los-pinos-padel-4")),
 )
+_RESERVED = CheckOrganizationSlugOutputValue(slug=TEST_SLUG, status=SlugStatus.RESERVED)
 
 
 def _wire(monkeypatch: pytest.MonkeyPatch, port: CheckOrganizationSlugPortStub) -> CheckOrganizationSlugPortStub:
@@ -56,6 +57,14 @@ def test_check_organization_slug_answers_a_taken_slug_with_its_suggestions(monke
     response = _handle()
 
     assert to_json_response(response) == load_response("integration", "check_organization_slug_200_taken")
+
+
+def test_check_organization_slug_answers_a_reserved_slug_without_suggestions(monkeypatch: pytest.MonkeyPatch) -> None:
+    _wire(monkeypatch, CheckOrganizationSlugPortStub(checked=_RESERVED))
+
+    response = _handle()
+
+    assert to_json_response(response) == load_response("integration", "check_organization_slug_200_reserved")
 
 
 def test_check_organization_slug_answers_400_to_a_slug_that_breaks_the_rules(monkeypatch: pytest.MonkeyPatch) -> None:

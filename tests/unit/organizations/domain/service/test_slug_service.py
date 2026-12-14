@@ -24,8 +24,9 @@ def test_validate_slug_rejects_a_slug_that_breaks_the_rules(slug: str) -> None:
         validate_slug(slug)
 
 
-def test_is_reserved_slug_holds_for_a_reserved_word() -> None:
-    assert is_reserved_slug(Slug("admin"))
+@pytest.mark.parametrize("slug", ["admin", "categories", "slugs"])
+def test_is_reserved_slug_holds_for_a_reserved_word(slug: str) -> None:
+    assert is_reserved_slug(Slug(slug))
 
 
 def test_is_reserved_slug_does_not_hold_for_an_ordinary_slug() -> None:
